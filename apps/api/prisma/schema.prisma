@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String?
+  fullName      String?
+  avatarUrl     String?
+  role          UserRole @default(BUYER)
+  isVerified    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  savedListings SavedListing[]
+  investments   Investment[]
+  contactRequests ContactRequest[]
+
+  @@map("users")
+}
+
+enum UserRole {
+  BUYER
+  AGENT
+  PE_INVESTOR
+  ADMIN
+}
+
+model Listing {
+  id          String      @id @default(uuid())
+  title       String
+  description String?     @db.Text
+  price       Float
+  priceM2     Float?
+  city        String
+  district    String?
+  surface     Float
+  rooms       Int
+  bedrooms    Int
+  bathrooms   Int         @default(1)
+  floor       Int?
+  totalFloors Int?
+  dpe         String      @default("C")
+  aiScore     Float?
+  lat         Float?
+  lng         Float?
+  type        ListingType @default(SALE)
+  status      ListingStatus @default(ACTIVE)
+  badge       String?
+  yearBuilt   Int?
+  yearRenovated Int?
+  parking     Int         @default(0)
+  cellar      Boolean     @default(false)
+  balcony     Boolean     @default(false)
+  terrace     Boolean     @default(false)
+  pool        Boolean     @default(false)
+  elevator    Boolean     @default(false)
+  images      String[]
+  agentId     String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  savedBy     SavedListing[]
+  contacts    ContactRequest[]
+
+  @@map("listings")
+}
+
+enum ListingType {
+  SALE
+  RENT
+}
+
+enum ListingStatus {
+  ACTIVE
+  UNDER_OFFER
+  SOLD
+  RENTED
+  DRAFT
+}
+
+model SavedListing {
+  id        String   @id @default(uuid())
+  userId    String
+  listingId String
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+  @@map("saved_listings")
+}
+
+model Deal {
+  id          String     @id @default(uuid())
+  title       String
+  type        DealType   @default(RESIDENTIAL)
+  description String?    @db.Text
+  irr         Float
+  moic        Float
+  duration    Int
+  minTicket   Float
+  totalAmount Float
+  raisedPct   Float      @default(0)
+  aiScore     Int        @default(3)
+  status      DealStatus @default(OPEN)
+  promoteur   String
+  images      String[]
+  documents   Json?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  investments Investment[]
+
+  @@map("deals")
+}
+
+enum DealType {
+  RESIDENTIAL
+  COMMERCIAL
+  MIXED
+  SENIOR
+}
+
+enum DealStatus {
+  OPEN
+  LAST_TICKETS
+  CLOSED
+  EXITED
+}
+
+model Investment {
+  id         String   @id @default(uuid())
+  userId     String
+  dealId     String
+  amount     Float
+  nav        Float?
+  irr        Float?
+  status     String   @default("Actif")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  deal Deal @relation(fields: [dealId], references: [id])
+
+  @@map("investments")
+}
+
+model ContactRequest {
+  id        String   @id @default(uuid())
+  listingId String
+  userId    String?
+  name      String
+  email     String
+  phone     String?
+  message   String?  @db.Text
+  createdAt DateTime @default(now())
+
+  listing Listing @relation(fields: [listingId], references: [id])
+  user    User?   @relation(fields: [userId], references: [id])
+
+  @@map("contact_requests")
+}

@@ -1,0 +1,38 @@
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { CreateInvestmentDto } from './dto/create-investment.dto';
+import { InvestmentsService } from './investments.service';
+
+interface AuthUser {
+  id: string;
+  email: string;
+  role: string;
+}
+
+@ApiTags('investments')
+@Controller('investments')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+export class InvestmentsController {
+  constructor(private readonly investmentsService: InvestmentsService) {}
+
+  @Get('my')
+  @ApiOperation({ summary: 'Mes investissements' })
+  findMy(@CurrentUser() user: AuthUser) {
+    return this.investmentsService.findMyInvestments(user.id);
+  }
+
+  @Get('portfolio-summary')
+  @ApiOperation({ summary: 'KPIs agrégés du portefeuille' })
+  portfolioSummary(@CurrentUser() user: AuthUser) {
+    return this.investmentsService.getPortfolioSummary(user.id);
+  }
+
+  @Post()
+  @ApiOperation({ summary: 'Créer un investissement' })
+  create(@CurrentUser() user: AuthUser, @Body() dto: CreateInvestmentDto) {
+    return this.investmentsService.create(user.id, dto);
+  }
+}
