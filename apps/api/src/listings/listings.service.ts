@@ -23,7 +23,7 @@ export class ListingsService {
     if (type) where.type = type;
     if (city) where.city = { contains: city, mode: 'insensitive' };
     if (priceMax) where.price = { lte: priceMax };
-    if (surfaceMin) where.surface = { gte: surfaceMin };
+    if (surfaceMin) where.surfaceM2 = { gte: surfaceMin };
     if (rooms) where.rooms = { gte: rooms };
 
     let orderBy: Prisma.ListingOrderByWithRelationInput = { createdAt: 'desc' };
@@ -61,13 +61,13 @@ export class ListingsService {
   }
 
   async create(dto: CreateListingDto) {
-    return this.prisma.listing.create({ data: dto });
+    return this.prisma.listing.create({ data: dto as unknown as Parameters<typeof this.prisma.listing.create>[0]['data'] });
   }
 
   async update(id: string, dto: UpdateListingDto) {
     await this.findOne(id);
 
-    return this.prisma.listing.update({ where: { id }, data: dto });
+    return this.prisma.listing.update({ where: { id }, data: dto as Parameters<typeof this.prisma.listing.update>[0]['data'] });
   }
 
   async softDelete(id: string) {

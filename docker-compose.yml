@@ -1,0 +1,71 @@
+services:
+
+  # ── Ollama LLM server ────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    container_name: immovision-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  # ── One-shot: pull models if not already present ─────────
+  ollama-init:
+    image: ollama/ollama:latest
+    container_name: immovision-ollama-init
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama-models:/root/.ollama
+      - ./docker/ollama-init.sh:/init.sh:ro
+    entrypoint: ["/bin/sh", "/init.sh"]
+    restart: "no"
+
+  # ── NestJS API ───────────────────────────────────────────
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: immovision-api
+    ports:
+      - "3001:3001"
+    env_file:
+      - ./apps/api/.env
+    environment:
+      PORT: 3001
+      NODE_ENV: production
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: qwen2:latest
+      FRONTEND_URL: http://localhost:3002
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Next.js 360 virtual tour ─────────────────────────────
+  tour360:
+    build:
+      context: ./apps/360
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+    container_name: immovision-360
+    ports:
+      - "3002:3002"
+    environment:
+      PORT: 3002
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  ollama-models:
+    name: immovision-ollama-models

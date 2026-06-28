@@ -33,13 +33,8 @@ export class DealsService {
   }
 
   async create(dto: CreateDealDto) {
-    const { documents, ...rest } = dto;
     return this.prisma.deal.create({
-      data: {
-        ...rest,
-        // Cast needed: Prisma Json field expects InputJsonValue, object is compatible at runtime
-        ...(documents !== undefined && { documents: documents as Parameters<typeof this.prisma.deal.create>[0]['data']['documents'] }),
-      },
+      data: dto as unknown as Parameters<typeof this.prisma.deal.create>[0]['data'],
     });
   }
 }

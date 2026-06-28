@@ -45,7 +45,7 @@ export class SearchService {
       this.prisma.deal.findMany({
         where: dealWhere,
         take: 10,
-        orderBy: { aiScore: 'desc' },
+        orderBy: { aiDealScore: 'desc' },
       }),
     ]);
 
