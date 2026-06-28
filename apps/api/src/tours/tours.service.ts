@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateSessionDto,
@@ -8,6 +9,7 @@ import {
   SessionResponseDto,
   TourResponseDto,
 } from './dto/tour-response.dto';
+import { CreateHotspotDto, UpdateHotspotDto } from './dto/hotspot.dto';
 
 @Injectable()
 export class ToursService {
@@ -110,5 +112,73 @@ export class ToursService {
       visitorToken: session.visitorToken,
       startedAt: session.startedAt.toISOString(),
     };
+  }
+
+  async createHotspot(dto: CreateHotspotDto) {
+    const room = await this.prisma.room.findUnique({ where: { id: dto.roomId } });
+    if (!room) throw new NotFoundException(`Room ${dto.roomId} not found`);
+
+    const position: Prisma.InputJsonValue = { lon: dto.position.lon, lat: dto.position.lat };
+
+    return this.prisma.hotspot.create({
+      data: {
+        roomId: dto.roomId,
+        type: dto.type,
+        position,
+        title: dto.title ?? '',
+        content: dto.content ?? '',
+        mediaUrl: dto.mediaUrl ?? null,
+        linkedRoomId: dto.linkedRoomId ?? null,
+      },
+    });
+  }
+
+  async updateHotspot(id: string, dto: UpdateHotspotDto) {
+    const existing = await this.prisma.hotspot.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Hotspot ${id} not found`);
+
+    const data: Prisma.HotspotUpdateInput = {};
+
+    if (dto.roomId !== undefined) data.room = { connect: { id: dto.roomId } };
+    if (dto.type !== undefined) data.type = dto.type;
+    if (dto.title !== undefined) data.title = dto.title;
+    if (dto.content !== undefined) data.content = dto.content;
+    if (dto.mediaUrl !== undefined) data.mediaUrl = dto.mediaUrl;
+    if (dto.linkedRoomId !== undefined) {
+      data.linkedRoom = dto.linkedRoomId
+        ? { connect: { id: dto.linkedRoomId } }
+        : { disconnect: true };
+    }
+
+    if (dto.position !== undefined) {
+      const currentPosition = existing.position as { lon: number; lat: number };
+      const position: Prisma.InputJsonValue = {
+        lon: dto.position.lon ?? currentPosition.lon,
+        lat: dto.position.lat ?? currentPosition.lat,
+      };
+      data.position = position;
+    }
+
+    return this.prisma.hotspot.update({ where: { id }, data });
+  }
+
+  async deleteHotspot(id: string): Promise<void> {
+    const existing = await this.prisma.hotspot.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Hotspot ${id} not found`);
+
+    await this.prisma.hotspot.delete({ where: { id } });
+  }
+
+  async getRoomsByTour(tourId: string) {
+    const tour = await this.prisma.virtualTour.findUnique({ where: { id: tourId } });
+    if (!tour) throw new NotFoundException(`Tour ${tourId} not found`);
+
+    return this.prisma.room.findMany({
+      where: { tourId },
+      orderBy: { orderIndex: 'asc' },
+      include: {
+        hotspots: { orderBy: { type: 'asc' } },
+      },
+    });
   }
 }
