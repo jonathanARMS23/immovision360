@@ -50,6 +50,42 @@ export class ListingsService {
     };
   }
 
+  async findSaved(userId: string) {
+    const saved = await this.prisma.savedListing.findMany({
+      where: { userId },
+      orderBy: { createdAt: 'asc' },
+      include: { listing: true },
+    });
+
+    return { data: saved.map((s) => s.listing) };
+  }
+
+  async findSimilar(id: string) {
+    const reference = await this.prisma.listing.findFirst({
+      where: { id, status: { not: ListingStatus.DRAFT } },
+    });
+    if (!reference) {
+      throw new NotFoundException(`Listing ${id} introuvable`);
+    }
+
+    const price = new Prisma.Decimal(reference.price);
+    const minPrice = price.mul(0.8);
+    const maxPrice = price.mul(1.2);
+
+    const data = await this.prisma.listing.findMany({
+      where: {
+        id: { not: reference.id },
+        city: reference.city,
+        status: { not: ListingStatus.DRAFT },
+        price: { gte: minPrice, lte: maxPrice },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: 4,
+    });
+
+    return { data };
+  }
+
   async findOne(id: string) {
     const listing = await this.prisma.listing.findUnique({ where: { id } });
 

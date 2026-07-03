@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { use } from 'react';
 import {
   ChevronLeft, ChevronRight, Heart, Share2, Camera,
@@ -85,12 +86,25 @@ export default function ListingDetailPage({ params }: PageProps) {
       .getById(id)
       .then((data) => {
         setListing(data);
-        setSimilar(LISTINGS.filter((l) => l.id !== data.id).slice(0, 3));
+        listingsApi
+          .getSimilar(data.id)
+          .then((data2) => setSimilar(data2))
+          // Ne jamais montrer de fausses annonces si l'API échoue : masquer
+          // la section plutôt que d'inventer des biens (la section est déjà
+          // conditionnée par similar.length > 0 plus bas dans la page).
+          .catch(() => setSimilar([]));
       })
       .catch(() => {
-        const fallback = LISTINGS.find((l) => l.id === id) ?? LISTINGS[0];
-        setListing(fallback);
-        setSimilar(LISTINGS.filter((l) => l.id !== fallback.id).slice(0, 3));
+        if (process.env.NODE_ENV !== 'production') {
+          // Confort dev uniquement (API locale pas encore démarrée) : ne
+          // jamais faire ça en prod, ce serait présenter une annonce
+          // fictive comme réelle.
+          const fallback = LISTINGS.find((l) => l.id === id) ?? LISTINGS[0];
+          setListing(fallback);
+          setSimilar(LISTINGS.filter((l) => l.id !== fallback.id).slice(0, 3));
+          return;
+        }
+        notFound();
       })
       .finally(() => setLoadingListing(false));
   }, [id]);

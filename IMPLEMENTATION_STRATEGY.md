@@ -75,10 +75,18 @@ Chaque feature terminée suit la convention déjà actée : `docs/features/<slug
 - [x] Fichier ajouté au suivi git.
 - Détail : `docs/features/a5-postgres-extensions.md`.
 
-### A6. Endpoints manquants identifiés en audit
-- [ ] `GET /listings/saved` (hydrater les favoris au login)
-- [ ] `GET /listings/:id/similar` (même ville, prix ±20%)
-- **Effort :** ~3h · **Commande :** `ada run feature "Ajouter GET /listings/saved (favoris de l'utilisateur connecté) et GET /listings/:id/similar (biens comparables même ville/prix ±20%)" --api-only`
+### A6. Endpoints manquants identifiés en audit — ✅ Fait (2026-07-03)
+- [x] `GET /listings/saved` (hydrate le store au login/après auth)
+- [x] `GET /listings/:id/similar` (même ville, prix ±20%, branché sur la section déjà maquettée)
+- Run ADA : `feature-ajouter-get-listings-saved-ret-20260703-2111` — COMPLETED. Détail : `docs/features/a6-saved-similar-listings.md`.
+
+---
+
+## Epic A — terminé (2026-07-03)
+
+A1, A2, A3, A4, A5, A6 tous complétés via la boucle ADA, chacun documenté dans `docs/features/`. 3 hotfixes traités en route (crash `GET /search`, mutations tours non authentifiées, build `pe/page.tsx` cassé) + 1 tentative d'injection de prompt détectée et neutralisée (`apps/web/AGENTS.md`/`CLAUDE.md`). Voir `ROADMAP.md` pour le detail des items de suivi ouverts (IDOR sur les tours, session partagée web/360, fallback JWT_SECRET).
+
+**Prochaine étape recommandée :** Epic D (Private Equity investisseur) — le plus gros apport du mockup Claude Design, cœur de la proposition de valeur différenciante. Epic C (espace agent) en parallèle si le rythme le permet.
 
 ---
 

@@ -20,7 +20,7 @@ export function AuthModal({ onClose, defaultTab = 'login' }: AuthModalProps) {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { setUser } = useAppStore();
+  const { setUser, hydrateFavorites } = useAppStore();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,6 +37,7 @@ export function AuthModal({ onClose, defaultTab = 'login' }: AuthModalProps) {
         const user = res.user as { id: string; email: string; fullName?: string; role: string };
         setUser({ id: user.id, email: user.email, fullName: user.fullName, role: user.role });
       }
+      await hydrateFavorites();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Une erreur est survenue');

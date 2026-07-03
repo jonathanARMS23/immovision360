@@ -39,6 +39,21 @@ export class ListingsController {
     return this.listingsService.findAll(filters);
   }
 
+  @Get('saved')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Lister les biens sauvegardés par l\'utilisateur courant' })
+  findSaved(@CurrentUser() user: AuthUser) {
+    return this.listingsService.findSaved(user.id);
+  }
+
+  @Get(':id/similar')
+  @ApiOperation({ summary: 'Lister les biens similaires (même ville, prix ±20%)' })
+  @ApiParam({ name: 'id', type: String })
+  findSimilar(@Param('id') id: string) {
+    return this.listingsService.findSimilar(id);
+  }
+
   @Get(':id')
   @ApiOperation({ summary: 'Détail d\'un bien' })
   @ApiParam({ name: 'id', type: String })

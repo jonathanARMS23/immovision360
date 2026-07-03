@@ -87,6 +87,14 @@ export const listingsApi = {
     api.post(`/listings/${listingId}/save`).then(() => undefined),
   unsave: (listingId: string): Promise<void> =>
     api.delete(`/listings/${listingId}/save`).then(() => undefined),
+  getSaved: async (): Promise<Listing[]> => {
+    const { data } = await api.get<{ data: Record<string, unknown>[] }>('/listings/saved');
+    return data.data.map(adaptListing);
+  },
+  getSimilar: async (id: string): Promise<Listing[]> => {
+    const { data } = await api.get<{ data: Record<string, unknown>[] }>(`/listings/${id}/similar`);
+    return data.data.map(adaptListing);
+  },
 };
 
 export const dealsApi = {

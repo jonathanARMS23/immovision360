@@ -181,8 +181,8 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 
 | Endpoint | Statut | Notes |
 |----------|--------|-------|
-| `GET /listings/saved` | ❌ Manquant | Charger les favoris de l'utilisateur au login (hydrate le store Zustand) |
-| `GET /listings/:id/similar` | ❌ Manquant | Retourne N biens similaires (même ville, même tranche de prix ±20%) |
+| `GET /listings/saved` | ✅ Fait (2026-07-03) | Hydrate le store au login/après auth. Voir `docs/features/a6-saved-similar-listings.md` |
+| `GET /listings/:id/similar` | ✅ Fait (2026-07-03) | Branché sur la section déjà maquettée de `/listings/[id]` |
 | `POST /investments` | ✅ Fait | Existe déjà (`investments` module) — reste à brancher le modal CTA deal côté front (`/pe/[id]`) |
 | `GET /agent/listings` | ❌ Manquant | Biens de l'agent connecté (rôle AGENT) — pas de module agent dédié |
 | `POST /listings` (images) | ⚠️ Partiel | `CreateListingDto` existe mais upload photos non géré (Supabase Storage) |
