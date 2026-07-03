@@ -63,11 +63,17 @@ export class AuthService {
       throw new UnauthorizedException('Identifiants invalides');
     }
 
-    const { passwordHash: _hash, ...safeUser } = user;
-
     const token = this.signToken(user.id, user.email);
 
-    return { user: safeUser, token };
+    return {
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        role: user.role,
+      },
+    };
   }
 
   private signToken(userId: string, email: string): string {

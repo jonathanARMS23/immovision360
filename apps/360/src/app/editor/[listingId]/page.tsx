@@ -16,6 +16,15 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 const HOTSPOT_TYPES = ["PREMIUM", "VIEW", "INFO", "DEFECT", "MEASURE", "FAVORITE"];
 
+const AUTH_ERROR_MESSAGE =
+  "Authentification requise — connectez-vous sur l'app principale pour éditer.";
+
+/* ─── AUTH TOKEN (same convention as apps/web: localStorage key 'iv_token') ── */
+function getAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem("iv_token");
+}
+
 /* ─── LOCAL TYPES ───────────────────────────────────────── */
 export interface EditorHotspot {
   id?: string;
@@ -353,6 +362,7 @@ export default function EditorPage() {
   const [tourData, setTourData] = useState<TourData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [currentRoomIdx, setCurrentRoomIdx] = useState(0);
   const [pendingRoomIdx, setPendingRoomIdx] = useState(-1);
   const [activeMode, setActiveMode] = useState<EditorMode>("hotspot");
@@ -473,16 +483,30 @@ export default function EditorPage() {
       content: data.content, linkedRoomId: data.linkedRoomId, isNav: data.isNav,
     };
 
+    const token = getAuthToken();
+    if (!token) {
+      setAuthError(AUTH_ERROR_MESSAGE);
+      return;
+    }
+
     try {
       const res = await fetch(`${API_BASE}/tours/hotspots`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           roomId: room.id, type: data.type, title: data.title, content: data.content,
           position: { lon, lat }, linkedRoomId: data.linkedRoomId ?? null,
         }),
       });
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(AUTH_ERROR_MESSAGE);
+        return;
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setAuthError(null);
       const created = await res.json() as HotspotData;
       setHotspots((prev) => [...prev, {
         id: created.id, lon: created.position.lon, lat: created.position.lat,
@@ -500,19 +524,34 @@ export default function EditorPage() {
     type: string; title: string; content: string; linkedRoomId?: string; isNav: boolean;
   }) => {
     if (!selectedHotspot?.id) return;
+
+    const token = getAuthToken();
+    if (!token) {
+      setAuthError(AUTH_ERROR_MESSAGE);
+      return;
+    }
+
     const updated: EditorHotspot = { ...selectedHotspot, ...data };
     setHotspots((prev) => prev.map((h) => h.id === selectedHotspot.id ? updated : h));
     setSelectedHotspot(null);
     try {
-      await fetch(`${API_BASE}/tours/hotspots/${selectedHotspot.id}`, {
+      const res = await fetch(`${API_BASE}/tours/hotspots/${selectedHotspot.id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           type: data.type, title: data.title, content: data.content,
           position: { lon: selectedHotspot.lon, lat: selectedHotspot.lat },
           linkedRoomId: data.linkedRoomId ?? null,
         }),
       });
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(AUTH_ERROR_MESSAGE);
+        return;
+      }
+      setAuthError(null);
     } catch { /* optimistic — silent */ }
   }, [selectedHotspot]);
 
@@ -520,11 +559,26 @@ export default function EditorPage() {
   const handleDeleteHotspot = useCallback(async (id?: string) => {
     const target = id ?? selectedHotspot?.id;
     if (!target) return;
+
+    const token = getAuthToken();
+    if (!token) {
+      setAuthError(AUTH_ERROR_MESSAGE);
+      return;
+    }
+
     setHotspots((prev) => prev.filter((h) => h.id !== target));
     if (selectedHotspot?.id === target) setSelectedHotspot(null);
     setFloatingFormPos(null);
     try {
-      await fetch(`${API_BASE}/tours/hotspots/${target}`, { method: "DELETE" });
+      const res = await fetch(`${API_BASE}/tours/hotspots/${target}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(AUTH_ERROR_MESSAGE);
+        return;
+      }
+      setAuthError(null);
     } catch { /* silent */ }
   }, [selectedHotspot]);
 
@@ -537,13 +591,28 @@ export default function EditorPage() {
       lon: s.suggestedLon, lat: s.suggestedLat, type: s.type,
       title: s.title, content: s.content, isNav: false,
     };
+
+    const token = getAuthToken();
+    if (!token) {
+      setAuthError(AUTH_ERROR_MESSAGE);
+      return;
+    }
+
     try {
       const res = await fetch(`${API_BASE}/tours/hotspots`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({ roomId: room.id, type: s.type, title: s.title, content: s.content, position: { lon: s.suggestedLon, lat: s.suggestedLat } }),
       });
+      if (res.status === 401 || res.status === 403) {
+        setAuthError(AUTH_ERROR_MESSAGE);
+        return;
+      }
       if (!res.ok) throw new Error();
+      setAuthError(null);
       const created = await res.json() as HotspotData;
       setHotspots((prev) => [...prev, {
         id: created.id, lon: created.position.lon, lat: created.position.lat,
@@ -797,6 +866,46 @@ export default function EditorPage() {
             </button>
           </div>
         </header>
+
+        {/* ════ AUTH ERROR BANNER ═══════════════════════════ */}
+        {authError && (
+          <div
+            role="alert"
+            style={{
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              padding: "10px 20px",
+              background: "oklch(55% 0.20 25 / 0.10)",
+              borderBottom: "1px solid var(--danger)",
+              color: "var(--danger)",
+              fontSize: "12.5px",
+              letterSpacing: "0.02em",
+            }}
+          >
+            <div style={{ flex: 1 }}>{authError}</div>
+            <button
+              onClick={() => setAuthError(null)}
+              aria-label="Fermer"
+              style={{
+                width: "24px",
+                height: "24px",
+                border: "none",
+                borderRadius: "var(--radius-sm)",
+                background: "none",
+                color: "var(--danger)",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <IconClose />
+            </button>
+          </div>
+        )}
 
         {/* ════ BODY ════════════════════════════════════════ */}
         <div className="editor-body">

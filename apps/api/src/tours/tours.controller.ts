@@ -7,11 +7,20 @@ import {
   Param,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSessionDto } from './dto/tour-response.dto';
 import type { SessionResponseDto, TourResponseDto } from './dto/tour-response.dto';
 import { CreateHotspotDto, UpdateHotspotDto } from './dto/hotspot.dto';
 import { ToursService } from './tours.service';
+
+interface AuthUser {
+  id: string;
+  email: string;
+  role: string;
+}
 
 @Controller('tours')
 export class ToursController {
@@ -41,21 +50,28 @@ export class ToursController {
   }
 
   @Post('hotspots')
-  createHotspot(@Body() dto: CreateHotspotDto) {
+  @UseGuards(JwtAuthGuard)
+  createHotspot(@Body() dto: CreateHotspotDto, @CurrentUser() _user: AuthUser) {
     return this.toursService.createHotspot(dto);
   }
 
   @Patch('hotspots/:id')
+  @UseGuards(JwtAuthGuard)
   updateHotspot(
     @Param('id') id: string,
     @Body() dto: UpdateHotspotDto,
+    @CurrentUser() _user: AuthUser,
   ) {
     return this.toursService.updateHotspot(id, dto);
   }
 
   @Delete('hotspots/:id')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
-  async deleteHotspot(@Param('id') id: string): Promise<{ success: true }> {
+  async deleteHotspot(
+    @Param('id') id: string,
+    @CurrentUser() _user: AuthUser,
+  ): Promise<{ success: true }> {
     await this.toursService.deleteHotspot(id);
     return { success: true };
   }
