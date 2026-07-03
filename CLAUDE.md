@@ -7,13 +7,20 @@ SaaS immobilier premium propulsé par IA. Stack : NestJS (API) + Next.js 15 (Web
 ```
 immovision/
 ├── apps/
-│   ├── api/          # NestJS backend — port 3001
-│   └── web/          # Next.js 15 frontend — port 3000
+│   ├── api/          # NestJS backend — port 3001 (auth, listings, search, deals, investments, tours, ai)
+│   ├── web/          # Next.js 15 marketplace — port 3000
+│   └── 360/           # ImmoVision360 — éditeur/visite virtuelle autonome — port 3002
 ├── packages/
 │   └── shared/       # Types partagés (à créer si besoin)
 ├── CLAUDE.md
+├── ROADMAP.md        # Écarts code vs specs — à tenir à jour à chaque feature (voir "Documentation des features")
+├── IMPLEMENTATION_STRATEGY.md  # Découpage Epics → Features → micro-tâches, mappé sur les pipelines ADA
 └── package.json      # Workspace root
 ```
+
+**ImmoVision360 (`apps/360`) est un service à part entière**, pas un module de la marketplace. Il embarque son propre éditeur de tours (hotspots, floor plan), une vue mobile, et consomme l'IA via `apps/api/src/ai` (Ollama). `apps/web` garde un simple viewer de tour (`/virtual-tour/[id]`) pour les tours créées dans `apps/360`.
+
+**IA : self-hosted via Ollama**, pas d'API Anthropic/OpenAI en production. `apps/api/src/ai/ai.service.ts` appelle un serveur Ollama local (`OLLAMA_URL`, `OLLAMA_MODEL` — défaut `qwen2:latest`). ⚠️ `apps/web/src/app/api/virtual-tour/chat/route.ts` utilise encore le SDK Anthropic — probable reliquat à nettoyer, ne pas s'en servir de référence pour du nouveau code IA.
 
 ## Commandes
 ```bash
@@ -36,8 +43,11 @@ cd apps/api && npx prisma db seed       # Seed data
 ```
 
 ## Variables d'environnement
-- `apps/api/.env` — DATABASE_URL, JWT_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY
-- `apps/web/.env.local` — NEXT_PUBLIC_API_URL, NEXT_PUBLIC_MAPBOX_TOKEN
+- `apps/api/.env` — DATABASE_URL, JWT_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (storage uniquement, pas d'auth), OLLAMA_URL (défaut `http://localhost:11434`), OLLAMA_MODEL (défaut `qwen2:latest`)
+- `apps/web/.env.local` — NEXT_PUBLIC_API_URL, NEXT_PUBLIC_MAPBOX_TOKEN — **Mapbox est la cible confirmée** (correction du 2026-07-03) ; `LeafletMap.tsx`/`ListingsMap.tsx` (non trackés) sont à considérer comme à migrer/remplacer, pas comme le choix définitif
+- `apps/360/.env.local` — NEXT_PUBLIC_API_URL (pointe vers apps/api port 3001)
+
+**Auth réelle = JWT + bcrypt custom (register/login), pas Supabase Auth.** Supabase ne sert ici que pour Postgres/Storage.
 
 **À compléter par Jonathan après création des projets Supabase.**
 
@@ -49,23 +59,31 @@ cd apps/api && npx prisma db seed       # Seed data
 - Dark mode via `data-theme="dark"` sur `<html>`
 
 ## Pages
+`apps/web` (marketplace) :
 - `/` — Home : hero parallax, NLP search, listings, PE teaser
 - `/search` — Recherche avec filtres + carte
 - `/listings/[id]` — Détail annonce
-- `/pe` — Dashboard Private Equity investisseur
-- `/virtual-tour/[id]` — Tour virtuel 360° simulé
+- `/pe` — Liste des deals PE (⚠️ pas encore de `/pe/[id]` détail)
+- `/virtual-tour/[id]` — Viewer de tour (les tours sont créées dans `apps/360`)
+
+Manquantes (voir `ROADMAP.md`) : `/agent` (dashboard agent), `/agent/new` (publication annonce), `/pe/[id]` (détail deal).
+
+`apps/360` (ImmoVision360, port 3002) :
+- `/` — landing
+- `/editor/[listingId]` — éditeur de tour (hotspots, floor plan, suggestions IA)
+- `/mobile` — vue mobile de la visite
 
 ## API Endpoints (NestJS port 3001)
-- `POST /auth/register` — inscription
-- `POST /auth/login` — login → JWT
+- `POST /auth/register`, `POST /auth/login` — JWT + bcrypt custom (pas Supabase Auth)
 - `GET /auth/me` — profil
-- `GET /listings` — liste avec filtres
-- `GET /listings/:id` — détail
-- `POST /listings/:id/save` — favoris
-- `GET /deals` — deals PE
-- `GET /search?q=` — NLP search
-- `GET /investments/my` — mes investissements
-- `GET /investments/portfolio-summary` — KPIs PE
+- `GET /listings`, `GET /listings/:id`, `POST /listings/:id/save` — CRUD + favoris
+- `GET /deals`, `GET /deals/:id`, `POST /deals` (admin) — deal flow PE
+- `POST /investments`, `GET /investments/my`, `GET /investments/portfolio-summary` — investissements PE
+- `GET /search?q=` — recherche full-text (substring, pas encore de vrai NLP parsing)
+- `POST /tours`, CRUD Room/Hotspot/TourSession/AIMessage — backend d'ImmoVision360
+- `POST /ai/chat`, `POST /ai/suggest-hotspots`, `POST /ai/suggest-floorplan` — Ollama (guide "ARIA", suggestions IA pour l'éditeur 360°)
+
+Manquants (voir `ROADMAP.md`) : `GET /listings/saved`, `GET /listings/:id/similar`, `GET /agent/listings`, rate limiting sur `/ai/chat`, RBAC par rôle.
 
 ## Règles métier
 - Score IA entre 0 et 10 — affiché seulement si >= 7.5
@@ -84,3 +102,17 @@ Ne pas hardcoder de credentials. Utiliser les variables d'environnement.
 - TDD : specs avant implémentation
 - Pas de any TypeScript
 - Pas de secrets dans le code
+
+## Documentation des features (obligatoire à chaque commit de fin de feature)
+Quand une feature est terminée, avant de committer :
+1. Créer/mettre à jour `docs/features/<slug>.md` (kebab-case, ex. `docs/features/hotspot-detail-panel.md`) avec :
+   - **Contexte** — pourquoi cette feature, quel écart de spec/roadmap elle comble (référencer `ROADMAP.md` ou le doc de spec concerné)
+   - **Ce qui a changé** — liste des fichiers touchés/créés, comportement avant/après
+   - **Décisions techniques** — choix faits et pourquoi, alternatives écartées si pertinent
+   - **Comment tester** — étapes manuelles ou commande de test
+   - **Écarts avec les specs / limitations connues** — s'il y en a
+   - **Suite** — ce qui reste à faire si la feature n'est pas 100% finie
+2. Mettre à jour `ROADMAP.md` : cocher l'item concerné (✅), corriger son statut si le travail réel diffère de ce qui était prévu.
+3. Le commit peut renvoyer vers `docs/features/<slug>.md` dans son message, mais le fichier de doc doit exister indépendamment du message de commit.
+
+Objectif : que `ROADMAP.md` + `docs/features/` restent la source de vérité à jour sur l'état réel du produit, sans dérive comme celle constatée le 2026-07-03 (specs mentionnant Anthropic/Mapbox/Supabase Auth alors que le code utilise Ollama/Leaflet/JWT custom).
