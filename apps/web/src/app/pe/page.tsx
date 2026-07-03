@@ -7,6 +7,7 @@ import {
   ArrowLeft, ChevronDown, ChevronUp, Building2,
   Calendar, DollarSign, BarChart3, Users, Bell
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { DealCard } from '@/components/deals/DealCard';
 import { Badge, Btn } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
@@ -17,7 +18,13 @@ import type { Deal, Investment } from '@/types';
 type Period = '1M' | '6M' | '1A' | 'Tout';
 type NavItem = 'overview' | 'investments' | 'deals' | 'docs' | 'settings';
 
-const NAV_ITEMS: { id: NavItem; icon: React.ElementType; label: string }[] = [
+interface NavEntry {
+  id: NavItem;
+  icon: LucideIcon;
+  label: string;
+}
+
+const NAV_ITEMS: NavEntry[] = [
   { id: 'overview', icon: LayoutDashboard, label: 'Vue d\'ensemble' },
   { id: 'investments', icon: TrendingUp, label: 'Investissements' },
   { id: 'deals', icon: BarChart3, label: 'Deal flow' },

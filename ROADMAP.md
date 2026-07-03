@@ -204,7 +204,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | Pas de session partagée `apps/web` ↔ `apps/360` | ⚠️ Architecture à concevoir | Origines différentes, `localStorage` non partagé — l'éditeur `apps/360` ne peut pas obtenir de JWT sans qu'un utilisateur le pose manuellement. Nécessite un SSO ou domaine commun pour être utilisable en prod |
 | `dangerouslySetInnerHTML` potentiellement XSS | ⚠️ À auditer | `apps/360/src/app/page.tsx:430` — détecté lors de la revue du hotfix sécurité du 2026-07-03, préexistant, sans lien avec ce hotfix |
 | Exposition `address`/`features` sur la route publique de tour | ⚠️ À valider produit | `TourResponseDto.listing` renvoie l'adresse exacte et un champ `features` fourre-tout à un visiteur anonyme sur `GET /tours/listing/:id/public`. Décision produit à prendre : champs à restreindre ou non |
-| `apps/web/src/app/pe/page.tsx:131` erreur TS | 🔴 Bloque `npm run build` | `TS2322 ... not assignable to 'never'`. D'abord vue comme mineure (juste `tsc --noEmit`), mais confirmée le 2026-07-03 pendant A2 : **elle fait planter `npm run build`**, donc bloque tout déploiement de `apps/web` en l'état. À corriger en priorité |
+| `apps/web/src/app/pe/page.tsx:131` erreur TS | ✅ Fait (2026-07-03) | Cause : `NAV_ITEMS` typait `icon: React.ElementType` (union trop large), TS réduisait `className` à `never` sur le JSX. Fix : interface `NavEntry` dédiée avec `icon: LucideIcon`. `npm run build` passe désormais |
 
 ---
 
