@@ -16,6 +16,27 @@ export class ToursService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getTourByListingId(listingId: string): Promise<TourResponseDto> {
+    return this.buildTourResponse(listingId);
+  }
+
+  /**
+   * Public-facing variant consumed by the anonymous tour viewer
+   * (apps/360/src/app/tour/[listingId]). Only tours with status
+   * PUBLISHED are visible; anything else (DRAFT, PROCESSING, ARCHIVED)
+   * is treated as not found so anonymous visitors cannot see
+   * unpublished content.
+   *
+   * The internal editor (apps/360/src/app/editor/[listingId]) must
+   * keep using getTourByListingId above, which is status-agnostic.
+   */
+  async getPublishedTourByListingId(listingId: string): Promise<TourResponseDto> {
+    return this.buildTourResponse(listingId, { requirePublished: true });
+  }
+
+  private async buildTourResponse(
+    listingId: string,
+    options?: { requirePublished?: boolean },
+  ): Promise<TourResponseDto> {
     const tour = await this.prisma.virtualTour.findUnique({
       where: { listingId },
       include: {
@@ -29,6 +50,10 @@ export class ToursService {
     });
 
     if (!tour) throw new NotFoundException(`Tour not found for listing ${listingId}`);
+
+    if (options?.requirePublished && tour.status !== 'PUBLISHED') {
+      throw new NotFoundException(`Tour not found for listing ${listingId}`);
+    }
 
     const listing = await this.prisma.listing.findUnique({
       where: { id: listingId },

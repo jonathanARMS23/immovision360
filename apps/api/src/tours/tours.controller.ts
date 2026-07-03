@@ -22,6 +22,16 @@ export class ToursController {
     return this.toursService.getTourByListingId(listingId);
   }
 
+  /**
+   * Public route for the anonymous tour viewer (apps/360/src/app/tour/[listingId]).
+   * Only returns tours with status PUBLISHED, 404 otherwise.
+   * The editor keeps using GET /tours/listing/:listingId above.
+   */
+  @Get('listing/:listingId/public')
+  getPublishedTourByListing(@Param('listingId') listingId: string): Promise<TourResponseDto> {
+    return this.toursService.getPublishedTourByListingId(listingId);
+  }
+
   @Post(':tourId/sessions')
   createSession(
     @Param('tourId') tourId: string,

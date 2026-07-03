@@ -18,9 +18,9 @@ immovision/
 └── package.json      # Workspace root
 ```
 
-**ImmoVision360 (`apps/360`) est un service à part entière**, pas un module de la marketplace. Il embarque son propre éditeur de tours (hotspots, floor plan), une vue mobile, et consomme l'IA via `apps/api/src/ai` (Ollama). `apps/web` garde un simple viewer de tour (`/virtual-tour/[id]`) pour les tours créées dans `apps/360`.
+**ImmoVision360 (`apps/360`) est un service à part entière**, pas un module de la marketplace. Il embarque son propre éditeur de tours (hotspots, floor plan), une vue mobile, et consomme l'IA via `apps/api/src/ai` (Ollama). `apps/web` ne contient plus de viewer 360° (le viewer dupliqué et ses dépendances Three.js/R3F ont été retirés le 2026-07-03) : le CTA "visite virtuelle" des annonces (`apps/web/src/app/listings/[id]/page.tsx`) pointe désormais vers `apps/360/src/app/tour/[listingId]` (vue de consultation publique, lecture seule) via `NEXT_PUBLIC_TOUR360_URL`.
 
-**IA : self-hosted via Ollama**, pas d'API Anthropic/OpenAI en production. `apps/api/src/ai/ai.service.ts` appelle un serveur Ollama local (`OLLAMA_URL`, `OLLAMA_MODEL` — défaut `qwen2:latest`). ⚠️ `apps/web/src/app/api/virtual-tour/chat/route.ts` utilise encore le SDK Anthropic — probable reliquat à nettoyer, ne pas s'en servir de référence pour du nouveau code IA.
+**IA : self-hosted via Ollama**, pas d'API Anthropic/OpenAI en production. `apps/api/src/ai/ai.service.ts` appelle un serveur Ollama local (`OLLAMA_URL`, `OLLAMA_MODEL` — défaut `qwen2:latest`). Le reliquat `apps/web/src/app/api/virtual-tour/chat/route.ts` (SDK Anthropic) a été supprimé le 2026-07-03 avec le viewer dupliqué.
 
 ## Commandes
 ```bash
@@ -44,7 +44,7 @@ cd apps/api && npx prisma db seed       # Seed data
 
 ## Variables d'environnement
 - `apps/api/.env` — DATABASE_URL, JWT_SECRET, SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY (storage uniquement, pas d'auth), OLLAMA_URL (défaut `http://localhost:11434`), OLLAMA_MODEL (défaut `qwen2:latest`)
-- `apps/web/.env.local` — NEXT_PUBLIC_API_URL, NEXT_PUBLIC_MAPBOX_TOKEN — **Mapbox est la cible confirmée** (correction du 2026-07-03) ; `LeafletMap.tsx`/`ListingsMap.tsx` (non trackés) sont à considérer comme à migrer/remplacer, pas comme le choix définitif
+- `apps/web/.env.local` — NEXT_PUBLIC_API_URL, NEXT_PUBLIC_MAPBOX_TOKEN, NEXT_PUBLIC_TOUR360_URL (défaut dev `http://localhost:3002` — base URL de `apps/360` pour le CTA "visite virtuelle") — **Mapbox est la cible confirmée** (correction du 2026-07-03) ; `LeafletMap.tsx`/`ListingsMap.tsx` (non trackés) sont à considérer comme à migrer/remplacer, pas comme le choix définitif
 - `apps/360/.env.local` — NEXT_PUBLIC_API_URL (pointe vers apps/api port 3001)
 
 **Auth réelle = JWT + bcrypt custom (register/login), pas Supabase Auth.** Supabase ne sert ici que pour Postgres/Storage.
@@ -64,13 +64,13 @@ cd apps/api && npx prisma db seed       # Seed data
 - `/search` — Recherche avec filtres + carte
 - `/listings/[id]` — Détail annonce
 - `/pe` — Liste des deals PE (⚠️ pas encore de `/pe/[id]` détail)
-- `/virtual-tour/[id]` — Viewer de tour (les tours sont créées dans `apps/360`)
 
 Manquantes (voir `ROADMAP.md`) : `/agent` (dashboard agent), `/agent/new` (publication annonce), `/pe/[id]` (détail deal).
 
 `apps/360` (ImmoVision360, port 3002) :
 - `/` — landing
-- `/editor/[listingId]` — éditeur de tour (hotspots, floor plan, suggestions IA)
+- `/editor/[listingId]` — éditeur de tour (hotspots, floor plan, suggestions IA) — usage interne/agent, pas public
+- `/tour/[listingId]` — vue de consultation publique, lecture seule (cible du CTA "visite virtuelle" de `apps/web`)
 - `/mobile` — vue mobile de la visite
 
 ## API Endpoints (NestJS port 3001)
@@ -83,7 +83,7 @@ Manquantes (voir `ROADMAP.md`) : `/agent` (dashboard agent), `/agent/new` (publi
 - `POST /tours`, CRUD Room/Hotspot/TourSession/AIMessage — backend d'ImmoVision360
 - `POST /ai/chat`, `POST /ai/suggest-hotspots`, `POST /ai/suggest-floorplan` — Ollama (guide "ARIA", suggestions IA pour l'éditeur 360°)
 
-Manquants (voir `ROADMAP.md`) : `GET /listings/saved`, `GET /listings/:id/similar`, `GET /agent/listings`, rate limiting sur `/ai/chat`, RBAC par rôle.
+Manquants (voir `ROADMAP.md`) : `GET /listings/saved`, `GET /listings/:id/similar`, `GET /agent/listings`, RBAC par rôle. (Rate limiting sur `/ai/chat` fait le 2026-07-03.)
 
 ## Règles métier
 - Score IA entre 0 et 10 — affiché seulement si >= 7.5

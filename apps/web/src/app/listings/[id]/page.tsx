@@ -6,7 +6,8 @@ import { use } from 'react';
 import {
   ChevronLeft, ChevronRight, Heart, Share2, Camera,
   BedDouble, Square, Layers, Compass, Car, Box, CalendarDays,
-  ChevronDown, ChevronUp, School, Train, ShoppingBag, Zap, Video
+  ChevronDown, ChevronUp, School, Train, ShoppingBag, Zap, Video,
+  Rotate3d, MapPin, Bot,
 } from 'lucide-react';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -130,6 +131,101 @@ export default function ListingDetailPage({ params }: PageProps) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
 
+          {/* Virtual Tour Hero CTA — first photo only */}
+          {photoIdx === 0 && (
+            <div
+              className="absolute inset-0 flex items-center justify-center z-10 transition-opacity duration-300"
+              style={{ background: 'linear-gradient(135deg, rgba(44,43,94,0.88) 0%, rgba(123,121,212,0.75) 100%)' }}
+            >
+              <div className="text-center max-w-sm px-6">
+                {/* Badge */}
+                <div
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-5"
+                  style={{
+                    background: 'rgba(255,255,255,0.12)',
+                    backdropFilter: 'blur(10px)',
+                    border: '1px solid rgba(255,255,255,0.25)',
+                  }}
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#C4964E] animate-pulse" />
+                  <span className="text-white text-xs font-bold tracking-[0.15em] uppercase">Visite Virtuelle 3D</span>
+                </div>
+
+                {/* Animated icon */}
+                <div className="flex items-center justify-center mb-5">
+                  <div className="relative w-20 h-20">
+                    <div
+                      className="absolute inset-0 rounded-full animate-ping"
+                      style={{ background: 'rgba(123,121,212,0.35)' }}
+                    />
+                    <div
+                      className="absolute inset-2 rounded-full animate-ping"
+                      style={{ background: 'rgba(123,121,212,0.2)', animationDelay: '0.5s' }}
+                    />
+                    <div
+                      className="absolute inset-0 flex items-center justify-center rounded-full"
+                      style={{ background: 'rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)', border: '2px solid rgba(255,255,255,0.3)' }}
+                    >
+                      <Rotate3d className="w-9 h-9 text-white" />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Title */}
+                <h3
+                  className="text-white text-xl font-bold mb-2 leading-tight"
+                  style={{ fontFamily: 'var(--font-display)', textShadow: '0 1px 8px rgba(0,0,0,0.4)' }}
+                >
+                  Explorez chaque pièce
+                  <br />
+                  <span style={{ color: '#C4964E' }}>en immersif</span>
+                </h3>
+
+                {/* Stats row */}
+                <div className="flex items-center justify-center gap-4 mb-6 mt-3">
+                  <div className="flex items-center gap-1.5 text-white/75 text-xs">
+                    <MapPin className="w-3.5 h-3.5" />
+                    <span>6 pièces visitables</span>
+                  </div>
+                  <span className="w-px h-3 bg-white/30" />
+                  <div className="flex items-center gap-1.5 text-white/75 text-xs">
+                    <Bot className="w-3.5 h-3.5" />
+                    <span>Guide IA actif</span>
+                  </div>
+                  <span className="w-px h-3 bg-white/30" />
+                  <div className="flex items-center gap-1.5 text-white/75 text-xs">
+                    <Rotate3d className="w-3.5 h-3.5" />
+                    <span>360°</span>
+                  </div>
+                </div>
+
+                {/* CTA */}
+                <a
+                  href={`${process.env.NEXT_PUBLIC_TOUR360_URL ?? 'http://localhost:3002'}/tour/${listing.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <button
+                    className="px-8 py-3 rounded-full text-sm font-bold transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-lg"
+                    style={{ background: 'white', color: 'var(--color-accent-primary)' }}
+                  >
+                    Commencer la visite →
+                  </button>
+                </a>
+
+                {/* Skip — only if more than one photo */}
+                {images.length > 1 && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setPhotoIdx(1); }}
+                    className="block mx-auto mt-3 text-white/45 text-xs hover:text-white/70 transition-colors cursor-pointer"
+                  >
+                    Voir les photos
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Controls */}
           {images.length > 1 && (
             <>
@@ -149,7 +245,7 @@ export default function ListingDetailPage({ params }: PageProps) {
           )}
 
           {/* Top bar */}
-          <div className="absolute top-4 left-4 right-4 flex items-center justify-between">
+          <div className="absolute top-4 left-4 right-4 flex items-center justify-between z-20">
             <Link
               href="/search"
               className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/80 backdrop-blur-sm text-sm font-medium text-[var(--color-text-primary)] hover:bg-white transition-colors"
@@ -179,7 +275,7 @@ export default function ListingDetailPage({ params }: PageProps) {
           </div>
 
           {/* Bottom: thumbnails + photo count */}
-          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between z-20">
             <div className="flex gap-2">
               {images.slice(0, 5).map((img, i) => (
                 <button
@@ -375,7 +471,11 @@ export default function ListingDetailPage({ params }: PageProps) {
                     <Btn variant="primary" size="lg" fullWidth>
                       Contacter l'agent
                     </Btn>
-                    <Link href={`/virtual-tour/${listing.id}`}>
+                    <a
+                      href={`${process.env.NEXT_PUBLIC_TOUR360_URL ?? 'http://localhost:3002'}/tour/${listing.id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
                       <Btn
                         variant="secondary"
                         size="lg"
@@ -384,7 +484,7 @@ export default function ListingDetailPage({ params }: PageProps) {
                       >
                         Visite virtuelle
                       </Btn>
-                    </Link>
+                    </a>
                   </div>
 
                   {/* Agent info */}

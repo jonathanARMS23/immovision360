@@ -41,12 +41,13 @@ Chaque feature terminée suit la convention déjà actée : `docs/features/<slug
 
 ## EPIC A — Hygiène technique & fondations (P0)
 
-### A1. Retirer le viewer de visite virtuelle dupliqué dans apps/web
-**Pourquoi :** `apps/web/src/app/api/virtual-tour/chat/route.ts` appelle encore Anthropic (`claude-sonnet-4-6`), et `apps/web/src/app/virtual-tour/[id]` duplique ce qu'`apps/360` (Ollama) fait déjà, en mieux. **Décidé le 2026-07-03 : on retire, pas de rebranchement.**
-- [ ] Supprimer `apps/web/src/app/api/virtual-tour/chat/route.ts`, `apps/web/src/app/virtual-tour/[id]/page.tsx`, `apps/web/src/components/virtual-tour/*`, la dépendance `@anthropic-ai/sdk` de `apps/web/package.json`
-- [ ] Sur `/listings/[id]` : le CTA "Visite virtuelle 3D" (hero overlay déjà en place, Sprint 1) redirige vers `apps/360` — construire l'URL à partir de l'ID du tour lié au listing (`Listing.virtualTourId` ou équivalent en base, à vérifier/ajouter dans `schema.prisma` si absent) plutôt que vers une route interne à `apps/web`
-- [ ] Retirer les items ROADMAP #7/#8/#9/#14 (bottom sheet, skeleton, GuidedTourProgress, prompt adaptatif) — ils deviennent la responsabilité d'`apps/360`, pas de la marketplace
-- **Effort :** ~3h · **Commande :** `ada run bug-fix "Retirer le viewer de visite virtuelle dupliqué dans apps/web (route Anthropic + page virtual-tour/[id] + composants associés), faire pointer le CTA visite virtuelle de /listings/[id] vers apps/360 (port 3002) via l'ID de tour lié au listing"`
+### A1. Retirer le viewer de visite virtuelle dupliqué dans apps/web — ✅ Fait (2026-07-03)
+- [x] Viewer web supprimé (page, route Anthropic, composants, lib, types) + dépendances Anthropic/R3F/Three.js retirées
+- [x] Nouvelle route publique `apps/360/tour/[listingId]` créée (lecture seule), CTA de `/listings/[id]` rebranché dessus via `NEXT_PUBLIC_TOUR360_URL`
+- [x] Endpoint API dédié `GET /tours/listing/:listingId/public` (404 si tour non `PUBLISHED`), distinct de l'endpoint éditeur
+- Run ADA : `bug-fix-retirer-le-viewer-de-visite-vi-20260703-1540` — COMPLETED, 4 phases. Détail : `docs/features/a1-remove-duplicated-tour-viewer.md`.
+- Items ROADMAP #7/#8/#9/#14 (polish viewer web) abandonnés — responsabilité d'`apps/360` désormais, hors périmètre de ce document.
+- Suivis ajoutés au `ROADMAP.md` : mutations `tours.controller.ts` non authentifiées (Broken Access Control A01), exposition `address`/`features` à valider produit.
 
 ### A2. Migration cartes Leaflet → Mapbox
 Déjà détaillé en `ROADMAP.md` item #19-20 (correction du 2026-07-03 : Mapbox est la cible, pas Leaflet).

@@ -202,6 +202,9 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | Isolation des tests e2e (rate limiter partagé) | ⚠️ Dette test infra | `throttling.e2e-spec.ts` timeout quand toute la suite e2e tourne ensemble — les nouveaux specs `search-hotfix`/`deals-hotfix` consomment une partie du quota du rate limiter global (60 req/min/IP, process Jest partagé). Pas une régression fonctionnelle. Pistes : limite de rate plus permissive en env de test, ou isoler `throttling.e2e-spec.ts` dans son propre run Jest |
 | 2 erreurs TS préexistantes dans `apps/web` | ⚪️ Mineur | `src/app/pe/page.tsx:131` et `src/components/virtual-tour/HotspotDetailPanel.tsx:100` (`TS2322 ... not assignable to 'never'`) — détectées en vérifiant le hotfix du 2026-07-03, sans rapport avec celui-ci |
 | Recherche de deals par nom de promoteur | ⚪️ Backlog produit | Jamais fonctionnelle (crashait). Si besoin confirmé, nécessite d'ajouter une relation Prisma `Deal.promoter → User`/`Promoter` et de l'inclure dans le `where.OR` de `search.service.ts` |
+| Mutations `tours.controller.ts` non authentifiées | 🔴 Sécurité (Broken Access Control, OWASP A01) | `POST/PATCH/DELETE` sur hotspots et sessions accessibles sans auth — un visiteur anonyme peut modifier n'importe quel tour. Détecté lors de la revue A1 (2026-07-03), exposé par la nouvelle page publique de consultation. Ajouter `@UseGuards(JwtAuthGuard)` sur les mutations (les `GET` restent publics) |
+| Exposition `address`/`features` sur la route publique de tour | ⚠️ À valider produit | `TourResponseDto.listing` renvoie l'adresse exacte et un champ `features` fourre-tout à un visiteur anonyme sur `GET /tours/listing/:id/public`. Décision produit à prendre : champs à restreindre ou non |
+| `apps/web/src/app/pe/page.tsx:131` erreur TS | ⚪️ Mineur | `TS2322 ... not assignable to 'never'`, préexistante, détectée en vérifiant A1 (2026-07-03) et le hotfix search/deals — sans rapport avec l'un ou l'autre |
 
 ---
 
