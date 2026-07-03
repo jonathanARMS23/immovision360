@@ -6,7 +6,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ListingCard } from '@/components/listings/ListingCard';
 import { ListingFilters } from '@/components/listings/ListingFilters';
-import { MapPlaceholder } from '@/components/map/MapPlaceholder';
+import { MapboxListingsMap } from '@/components/map/MapboxListingsMap';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store/app.store';
 import { listingsApi, searchApi } from '@/lib/api';
@@ -193,7 +193,7 @@ export default function SearchPage() {
               {/* Map */}
               <div className="hidden lg:block lg:w-[45%]">
                 <div className="sticky top-36 h-[calc(100vh-10rem)]">
-                  <MapPlaceholder listings={listings} height="100%" />
+                  <MapboxListingsMap listings={listings} height="100%" />
                 </div>
               </div>
             </div>
@@ -221,7 +221,7 @@ export default function SearchPage() {
           {/* Map view */}
           {viewMode === 'map' && (
             <div className="relative" style={{ height: 'calc(100vh - 10rem)' }}>
-              <MapPlaceholder listings={listings} height="100%" />
+              <MapboxListingsMap listings={listings} height="100%" />
               {/* Floating list */}
               <div className="absolute top-4 left-4 w-72 max-h-80 overflow-y-auto rounded-[var(--radius-lg)] shadow-[var(--shadow-lg)]"
                 style={{ background: 'var(--color-bg-elevated)' }}>

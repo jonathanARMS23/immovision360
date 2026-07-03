@@ -161,11 +161,8 @@ Le monorepo contient en réalité **3 apps**, pas 2 — `apps/360` (ImmoVision36
 
 ---
 
-### 19. Migration cartes : Leaflet → Mapbox
-**Pages :** `/search`, `/` (module carte homepage), partout où `LeafletMap.tsx`/`ListingsMap.tsx` sont utilisés
-**Spec :** DesignSpecs — Mapbox GL JS est la cible confirmée (clustering dynamique, heatmap prix, polygon search, style light/dark). Les composants Leaflet actuels (`components/map/LeafletMap.tsx`, `components/map/ListingsMap.tsx`, non trackés git) sont à remplacer, pas à faire évoluer davantage.
-**Effort :** ~6h (dépend du niveau de fonctionnalité déjà couvert par les composants Leaflet à remplacer)
-**Fichiers :** `components/map/LeafletMap.tsx`, `components/map/ListingsMap.tsx` → nouveaux `components/map/MapboxMap.tsx` (+ équivalents), `NEXT_PUBLIC_MAPBOX_TOKEN`
+### 19. Migration cartes : Leaflet → Mapbox — ✅ Fait (2026-07-03)
+`components/map/MapboxListingsMap.tsx` créé, `LeafletMap.tsx`/`ListingsMap.tsx` supprimés, branché sur `/search`. Rien à faire côté home (pas de module carte construit là). Voir `docs/features/a2-mapbox-migration.md`.
 
 ---
 
@@ -173,8 +170,8 @@ Le monorepo contient en réalité **3 apps**, pas 2 — `apps/360` (ImmoVision36
 **Page :** `/search` (vue carte + split)
 **Spec :** DesignSpecs §3.5 — couche optionnelle sur la carte Mapbox montrant la densité de prix par zone géographique (rouge = cher, vert = accessible). Toggle bouton dans la barre de filtres.
 **Effort :** ~4h
-**Fichiers :** `components/map/MapboxMap.tsx`, `components/map/PriceHeatmap.tsx`
-**Dépend de :** item 19 (migration Mapbox)
+**Fichiers :** `components/map/MapboxListingsMap.tsx`, `components/map/PriceHeatmap.tsx`
+**Dépend de :** item 19 (fait, débloqué)
 
 ---
 
@@ -207,7 +204,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | Pas de session partagée `apps/web` ↔ `apps/360` | ⚠️ Architecture à concevoir | Origines différentes, `localStorage` non partagé — l'éditeur `apps/360` ne peut pas obtenir de JWT sans qu'un utilisateur le pose manuellement. Nécessite un SSO ou domaine commun pour être utilisable en prod |
 | `dangerouslySetInnerHTML` potentiellement XSS | ⚠️ À auditer | `apps/360/src/app/page.tsx:430` — détecté lors de la revue du hotfix sécurité du 2026-07-03, préexistant, sans lien avec ce hotfix |
 | Exposition `address`/`features` sur la route publique de tour | ⚠️ À valider produit | `TourResponseDto.listing` renvoie l'adresse exacte et un champ `features` fourre-tout à un visiteur anonyme sur `GET /tours/listing/:id/public`. Décision produit à prendre : champs à restreindre ou non |
-| `apps/web/src/app/pe/page.tsx:131` erreur TS | ⚪️ Mineur | `TS2322 ... not assignable to 'never'`, préexistante, détectée en vérifiant A1 (2026-07-03) et le hotfix search/deals — sans rapport avec l'un ou l'autre |
+| `apps/web/src/app/pe/page.tsx:131` erreur TS | 🔴 Bloque `npm run build` | `TS2322 ... not assignable to 'never'`. D'abord vue comme mineure (juste `tsc --noEmit`), mais confirmée le 2026-07-03 pendant A2 : **elle fait planter `npm run build`**, donc bloque tout déploiement de `apps/web` en l'état. À corriger en priorité |
 
 ---
 

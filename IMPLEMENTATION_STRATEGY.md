@@ -49,12 +49,13 @@ Chaque feature terminée suit la convention déjà actée : `docs/features/<slug
 - Items ROADMAP #7/#8/#9/#14 (polish viewer web) abandonnés — responsabilité d'`apps/360` désormais, hors périmètre de ce document.
 - Suivis ajoutés au `ROADMAP.md` : mutations `tours.controller.ts` non authentifiées (Broken Access Control A01), exposition `address`/`features` à valider produit.
 
-### A2. Migration cartes Leaflet → Mapbox
-Déjà détaillé en `ROADMAP.md` item #19-20 (correction du 2026-07-03 : Mapbox est la cible, pas Leaflet).
-- [ ] `components/map/MapboxMap.tsx` (remplace `LeafletMap.tsx`), `ListingsMap` équivalent
-- [ ] Clustering dynamique, style light/dark, `NEXT_PUBLIC_MAPBOX_TOKEN`
-- [ ] Heatmap prix (item #20, dépend de celui-ci)
-- **Effort :** ~6h (+4h heatmap) · **Commande :** `ada run feature "Migrer les composants carte de Leaflet vers Mapbox GL JS (clustering, style dark/light) sur /search et la home, puis ajouter une couche heatmap prix togglable" --api-only`  *(pas de phase backend/DB nécessaire — envisager de forcer `--pipeline feature` avec phases schema/backend skip si le coordinateur le permet, sinon traiter en solo `nextjs`)*
+### A2. Migration cartes Leaflet → Mapbox — ✅ Fait (2026-07-03)
+- [x] `components/map/MapboxListingsMap.tsx` créé (remplace `LeafletMap.tsx`/`ListingsMap.tsx`, supprimés), branché sur `/search`. Rien à faire côté home (pas de module carte construit là pour l'instant).
+- [x] Clustering dynamique, style light/dark, `NEXT_PUBLIC_MAPBOX_TOKEN`
+- [x] Nouvelle infra de test Vitest+RTL pour `apps/web` (n'existait pas), 21 tests
+- Run ADA : `feature-migrer-les-composants-carte-de-20260703-1642` — COMPLETED (deploy skippé, pas de CI/CD encore). Détail : `docs/features/a2-mapbox-migration.md`.
+- **Découverte importante en cours de route** : `npm run build` d'`apps/web` échoue à cause d'une erreur TS préexistante (`pe/page.tsx:131`) — élevée en priorité dans `ROADMAP.md`, bloque tout déploiement de la marketplace.
+- [ ] Heatmap prix (item #20 `ROADMAP.md`) reste à faire, dépend de cette migration désormais disponible.
 
 ### A3. RBAC par rôle
 `User.role` existe (BUYER/SELLER/AGENT/PROMOTER/PE_INVESTOR/ADMIN) mais aucun guard NestJS ne restreint l'accès par rôle.
