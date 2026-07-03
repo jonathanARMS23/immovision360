@@ -57,11 +57,12 @@ Chaque feature terminée suit la convention déjà actée : `docs/features/<slug
 - **Découverte importante en cours de route** : `npm run build` d'`apps/web` échoue à cause d'une erreur TS préexistante (`pe/page.tsx:131`) — élevée en priorité dans `ROADMAP.md`, bloque tout déploiement de la marketplace.
 - [ ] Heatmap prix (item #20 `ROADMAP.md`) reste à faire, dépend de cette migration désormais disponible.
 
-### A3. RBAC par rôle
-`User.role` existe (BUYER/SELLER/AGENT/PROMOTER/PE_INVESTOR/ADMIN) mais aucun guard NestJS ne restreint l'accès par rôle.
-- [ ] `RolesGuard` + décorateur `@Roles(...)` réutilisable
-- [ ] Appliquer sur : `POST /deals` (admin), futurs endpoints agent (`GET /agent/listings`), endpoints PE (KYC-vérifié)
-- **Effort :** ~4h · **Commande :** `ada run feature "Ajouter un RolesGuard NestJS générique + décorateur @Roles, l'appliquer aux endpoints deals/agent/pe existants et futurs" --api-only`
+### A3. RBAC par rôle — ✅ Fait (2026-07-03)
+- [x] `RolesGuard` + décorateur `@Roles(...)` réutilisable, générique (documenté)
+- [x] Appliqué sur `POST /deals` (ADMIN) — premier cas d'usage réel
+- [ ] Futurs endpoints agent (`GET /agent/listings`, Epic C) et PE (KYC-vérifié) : à appliquer au fur et à mesure de leur création, pas rétroactivement
+- Run ADA : `feature-ajouter-un-rolesguard-nestjs-g-20260703-2040` — COMPLETED. Détail : `docs/features/a3-rbac-roles-guard.md`.
+- Effet de bord corrigé en route : 5 tests de validation `deals` cassés par l'ajout du guard (token de test sans rôle explicite) — réparés, pas laissés en échec.
 
 ### A4. Rate limiting — ✅ Fait (2026-07-03, feature pilote de la boucle ADA)
 - [x] `@nestjs/throttler` sur `POST /ai/chat` (10 req/min/user) et endpoints publics (60 req/min/IP global)

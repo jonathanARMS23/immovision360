@@ -6,7 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
-import { DealType, DealStatus } from '@prisma/client';
+import { DealType, DealStatus, UserRole } from '@prisma/client';
 
 /**
  * Specs TDD — Hotfix validation: POST /deals DTO renaming
@@ -55,14 +55,17 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
     jwt = moduleFixture.get(JwtService);
 
     // Crée un utilisateur admin pour créer des deals
+    // (role: UserRole.ADMIN requis depuis l'ajout du RolesGuard + @Roles(UserRole.ADMIN)
+    // sur POST /deals — sans quoi le RolesGuard renvoie 403 avant le ValidationPipe)
     const passwordHash = await bcrypt.hash(testAdmin.password, 12);
     const user = await prisma.user.upsert({
       where: { email: testAdmin.email },
-      update: {},
+      update: { role: UserRole.ADMIN },
       create: {
         email: testAdmin.email,
         passwordHash,
         fullName: testAdmin.fullName,
+        role: UserRole.ADMIN,
       },
     });
     adminId = user.id;

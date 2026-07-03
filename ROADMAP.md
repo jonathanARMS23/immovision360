@@ -187,7 +187,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | `GET /agent/listings` | ❌ Manquant | Biens de l'agent connecté (rôle AGENT) — pas de module agent dédié |
 | `POST /listings` (images) | ⚠️ Partiel | `CreateListingDto` existe mais upload photos non géré (Supabase Storage) |
 | Rate limiting NLP | ✅ Fait (2026-07-03) | `POST /ai/chat` 10 req/min/user + 60 req/min/IP global sur endpoints publics. Voir `docs/features/rate-limiting-ai-chat.md`. Réserves avant prod : trust proxy, SkipThrottle sur health check, fallback JWT_SECRET — ajoutées ci-dessous |
-| RBAC par rôle | ❌ Manquant | `User.role` existe en base mais aucun guard/middleware ne restreint les routes par rôle (AGENT, ADMIN, PE_INVESTOR…) |
+| RBAC par rôle | ✅ Fait (2026-07-03) | `RolesGuard` + `@Roles(...)` génériques, appliqué sur `POST /deals` (ADMIN). Voir `docs/features/a3-rbac-roles-guard.md` |
 | ~~Webhook Supabase Auth~~ | ⚪️ Obsolète | Auth réelle = JWT + bcrypt custom, pas Supabase Auth — cet item n'a plus lieu d'être tel quel |
 | Nettoyage `virtual-tour/chat` (web) | ⚠️ À trancher | Route Anthropic dans `apps/web` probablement dead code depuis qu'ImmoVision360 (Ollama) est le produit de référence — confirmer puis supprimer ou rebrancher sur `apps/api/ai` |
 | `GET /search` renvoie 500 en continu | ✅ Fait (2026-07-03) | Corrigé via `ada run hotfix`, étendu à tout le DTO `CreateDealDto` (6 champs désynchronisés du schéma, pas juste `promoteur`) + adaptation frontend (`raisedPct`→`raisedAmount`). Voir `docs/features/hotfix-search-deals-field-mismatch.md` |
@@ -217,7 +217,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | CI/CD GitHub Actions | Moyenne | Build + type-check + tests sur PR ; deploy Vercel (web) + Railway (api) + (nouveau) apps/360 |
 | Variables d'env production | Haute | `JWT_SECRET`, `SUPABASE_*` (storage only), `OLLAMA_URL`, `OLLAMA_MODEL` en secrets CI — **pas** de `ANTHROPIC_API_KEY`/`NEXTAUTH_SECRET` (obsolètes, ne correspondent pas à l'implémentation réelle) |
 | Rate limiting API (NestJS Throttler) | Moyenne | `@nestjs/throttler` sur les endpoints publics, notamment `POST /ai/chat` |
-| RBAC par rôle | Moyenne | Guard NestJS pour restreindre les routes selon `User.role` (AGENT, ADMIN, PE_INVESTOR…) |
+| ~~RBAC par rôle~~ | ✅ Fait | Doublon — voir tableau ci-dessus |
 | Logs structurés (Pino) | Basse | Remplacer `console.log` par Pino avec contexte request |
 | Monitoring (Sentry) | Basse | Capturer les erreurs front et API en production |
 
