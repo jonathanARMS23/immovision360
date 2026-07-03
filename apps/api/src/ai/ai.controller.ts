@@ -1,5 +1,6 @@
 import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AiService } from './ai.service';
 import { ChatDto } from './dto/chat.dto';
 import { SuggestHotspotsDto, SuggestFloorPlanDto } from './dto/suggest.dto';
@@ -11,6 +12,9 @@ export class AiController {
 
   @Post('chat')
   @HttpCode(200)
+  // Ressource coûteuse (inférence LLM) : 10 req/min par utilisateur (userId si
+  // JWT présent, sinon IP — cf. UserThrottlerGuard#getTracker).
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiOperation({ summary: 'ARIA — guide IA Ollama (qwen2.5:7b)' })
   chat(@Body() dto: ChatDto) {
     return this.ai.chat(dto);
