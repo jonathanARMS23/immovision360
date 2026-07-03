@@ -32,7 +32,6 @@ export class SearchService {
       OR: terms.flatMap((term) => [
         { title: { contains: term, mode: 'insensitive' as const } },
         { description: { contains: term, mode: 'insensitive' as const } },
-        { promoteur: { contains: term, mode: 'insensitive' as const } },
       ]),
     };
 

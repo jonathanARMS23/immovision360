@@ -13,12 +13,18 @@ async function fetchDeals(): Promise<Deal[]> {
     );
     if (!res.ok) throw new Error('fetch failed');
     const raw = (await res.json()) as Record<string, unknown>[];
-    return raw.map((d) => ({
-      ...d,
-      ticket: (d.minTicket as number) ?? (d.ticket as number) ?? 0,
-      raised: (d.raisedPct as number) ?? (d.raised as number) ?? 0,
-      total: (d.totalAmount as number) ?? (d.total as number) ?? 0,
-    })) as Deal[];
+    return raw.map((d) => {
+      const raisedAmount = (d.raisedAmount as number) ?? (d.raised as number) ?? 0;
+      const targetAmount = (d.targetAmount as number) ?? (d.total as number) ?? 0;
+      return {
+        ...d,
+        ticket: (d.minTicket as number) ?? (d.ticket as number) ?? 0,
+        raised: targetAmount > 0 ? Math.round((raisedAmount / targetAmount) * 100) : 0,
+        total: targetAmount,
+        raisedAmount,
+        targetAmount,
+      };
+    }) as Deal[];
   } catch {
     return DEALS;
   }

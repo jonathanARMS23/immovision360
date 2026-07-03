@@ -39,11 +39,15 @@ function adaptListing(raw: Record<string, unknown>): Listing {
 }
 
 function adaptDeal(raw: Record<string, unknown>): Deal {
+  const raisedAmount = (raw.raisedAmount as number) ?? (raw.raised as number) ?? 0;
+  const targetAmount = (raw.targetAmount as number) ?? (raw.total as number) ?? 0;
   return {
     ...raw,
     ticket: (raw.minTicket as number) ?? (raw.ticket as number) ?? 0,
-    raised: (raw.raisedPct as number) ?? (raw.raised as number) ?? 0,
-    total: (raw.totalAmount as number) ?? (raw.total as number) ?? 0,
+    raised: targetAmount > 0 ? Math.round((raisedAmount / targetAmount) * 100) : 0,
+    total: targetAmount,
+    raisedAmount,
+    targetAmount,
   } as unknown as Deal;
 }
 
@@ -79,6 +83,10 @@ export const listingsApi = {
     const { data } = await api.get<Record<string, unknown>>(`/listings/${id}`);
     return adaptListing(data);
   },
+  save: (listingId: string): Promise<void> =>
+    api.post(`/listings/${listingId}/save`).then(() => undefined),
+  unsave: (listingId: string): Promise<void> =>
+    api.delete(`/listings/${listingId}/save`).then(() => undefined),
 };
 
 export const dealsApi = {

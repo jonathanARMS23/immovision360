@@ -7,6 +7,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -28,15 +29,15 @@ export class CreateDealDto {
 
   @ApiProperty({ example: 12.5 })
   @IsNumber()
-  irr: number;
+  expectedIrr: number;
 
   @ApiProperty({ example: 1.8 })
   @IsNumber()
-  moic: number;
+  expectedMoic: number;
 
   @ApiProperty({ example: 36, description: 'Durée en mois' })
   @IsInt()
-  duration: number;
+  durationMonths: number;
 
   @ApiProperty({ example: 50000 })
   @IsNumber()
@@ -46,30 +47,29 @@ export class CreateDealDto {
   @ApiProperty({ example: 5000000 })
   @IsNumber()
   @Min(0)
-  totalAmount: number;
+  targetAmount: number;
 
-  @ApiPropertyOptional({ example: 68, description: 'Pourcentage levé (0-100)' })
+  @ApiPropertyOptional({ example: 3400000, description: 'Montant levé' })
   @IsOptional()
   @IsNumber()
   @Min(0)
-  @Max(100)
-  raisedPct?: number;
+  raisedAmount?: number;
 
   @ApiPropertyOptional({ example: 4, description: 'Score IA (0-5)' })
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(5)
-  aiScore?: number;
+  aiDealScore?: number;
 
   @ApiPropertyOptional({ enum: DealStatus, default: DealStatus.OPEN })
   @IsOptional()
   @IsEnum(DealStatus)
   status?: DealStatus;
 
-  @ApiProperty({ example: 'Nexus Développement' })
-  @IsString()
-  promoteur: string;
+  @ApiProperty({ example: '3f2504e0-4f89-41d3-9a0c-0305e82c3301' })
+  @IsUUID()
+  promoterId: string;
 
   @ApiPropertyOptional({ type: [String] })
   @IsOptional()

@@ -43,8 +43,8 @@ export interface Deal {
   images?: string[];
   description?: string;
   minTicket?: number;
-  raisedPct?: number;
-  totalAmount?: number;
+  raisedAmount?: number;
+  targetAmount?: number;
 }
 
 export interface Investment {
