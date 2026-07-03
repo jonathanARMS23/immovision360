@@ -70,10 +70,10 @@ Chaque feature terminée suit la convention déjà actée : `docs/features/<slug
 - **Validation de la boucle :** le tracking `run.js next/start/done` a fonctionné correctement de bout en bout malgré l'avertissement `ada status` sur les hooks non câblés (ce warning concerne un sous-système différent — l'interface ada-api/dashboard, pas le state-machine de pipeline). **On peut enchaîner sur le reste de l'Epic A avec ce même protocole.**
 - Réserves issues de la revue → ajoutées comme items séparés dans `ROADMAP.md` (trust proxy, SkipThrottle health check, fallback JWT_SECRET) + bug annexe détecté (`promoteur`/`promoterId` dans `search.service.ts`, `GET /search` casse en 500).
 
-### A5. Appliquer/vérifier `prisma/extensions.sql`
-- [ ] Confirmer en base si uuid-ossp/pg_trgm/unaccent/postgis/vector sont déjà actifs
-- [ ] Si non : `npx prisma db execute --file prisma/extensions.sql`, committer le fichier (actuellement non tracké)
-- **Effort :** ~1h · **Commande :** `ada run db-migrate "Vérifier et appliquer prisma/extensions.sql (uuid-ossp, pg_trgm, unaccent, postgis, vector) en staging"`
+### A5. Appliquer/vérifier `prisma/extensions.sql` — ✅ Fait (2026-07-03)
+- [x] Exécuté sur la base Supabase distante (confirmé avec Jonathan avant action — première opération de la session sur infra partagée). Vérifié via `psql` : `uuid-ossp` (1.1), `pg_trgm` (1.6), `unaccent` (1.1), `postgis` (3.3.7), `vector` (0.8.0) tous actifs.
+- [x] Fichier ajouté au suivi git.
+- Détail : `docs/features/a5-postgres-extensions.md`.
 
 ### A6. Endpoints manquants identifiés en audit
 - [ ] `GET /listings/saved` (hydrater les favoris au login)

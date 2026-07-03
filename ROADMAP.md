@@ -213,7 +213,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | Tâche | Priorité | Notes |
 |-------|----------|-------|
 | Supabase Storage pour les images | Haute | Annonces et photos de profil — `supabase storage create listings` |
-| Appliquer `prisma/extensions.sql` | Haute | Fichier non trackée par git, contient uuid-ossp/pg_trgm/unaccent/postgis/vector — vérifier si déjà appliqué en base |
+| Appliquer `prisma/extensions.sql` | ✅ Fait (2026-07-03) | Exécuté sur la base Supabase distante, vérifié via `psql` (`pg_extension`). Fichier désormais tracké. Voir `docs/features/a5-postgres-extensions.md` |
 | CI/CD GitHub Actions | Moyenne | Build + type-check + tests sur PR ; deploy Vercel (web) + Railway (api) + (nouveau) apps/360 |
 | Variables d'env production | Haute | `JWT_SECRET`, `SUPABASE_*` (storage only), `OLLAMA_URL`, `OLLAMA_MODEL` en secrets CI — **pas** de `ANTHROPIC_API_KEY`/`NEXTAUTH_SECRET` (obsolètes, ne correspondent pas à l'implémentation réelle) |
 | Rate limiting API (NestJS Throttler) | Moyenne | `@nestjs/throttler` sur les endpoints publics, notamment `POST /ai/chat` |
