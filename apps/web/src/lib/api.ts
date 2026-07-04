@@ -15,11 +15,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Error enrichie avec le status HTTP pour un traitement différencié côté UI.
+export class ApiError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 api.interceptors.response.use(
   (res) => res,
   (error: unknown) => {
     if (axios.isAxiosError(error)) {
-      return Promise.reject(new Error(error.response?.data?.message ?? error.message));
+      const message = (error.response?.data as { message?: string } | undefined)?.message ?? error.message;
+      return Promise.reject(new ApiError(message, error.response?.status));
     }
     return Promise.reject(error);
   }
@@ -210,7 +221,16 @@ export interface UpcomingEvent {
   amount: number | null;
 }
 
+export interface CreateInvestmentInput {
+  dealId: string;
+  amount: number;
+}
+
 export const investmentsApi = {
+  create: async (input: CreateInvestmentInput): Promise<Investment> => {
+    const { data } = await api.post<Record<string, unknown>>('/investments', input);
+    return adaptInvestment(data);
+  },
   getMy: async (): Promise<Investment[]> => {
     const { data } = await api.get<Record<string, unknown>[]>('/investments/my');
     return data.map(adaptInvestment);

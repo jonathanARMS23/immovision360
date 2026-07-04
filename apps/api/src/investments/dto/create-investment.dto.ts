@@ -7,8 +7,8 @@ export class CreateInvestmentDto {
   dealId: string;
 
   @ApiProperty({ example: 50000 })
-  @IsNumber()
-  @Min(1)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(10000)
   amount: number;
 
   @ApiPropertyOptional({ example: 52000 })

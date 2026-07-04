@@ -171,9 +171,11 @@ ROADMAP #12. 6 étapes (type transaction, localisation+carte, caractéristiques,
 - [x] Page complète : hero, gauge, métriques, breakdown score (masqué si vide), onglets (Q&A reporté), CTA Investir désactivé (scope D3)
 - Run ADA : `feature-page-pe-id-apps-web-hero-du-de-20260704-0854` — COMPLETED. Détail : `docs/features/d2-deal-detail-page.md`.
 
-### D3. Modal souscription "Investir" → `POST /investments`
-Le endpoint API existe déjà (audit du 2026-07-03) — il manque uniquement le branchement front.
-- **Effort :** ~3h · **Dépend de :** D2 · **Commande :** `ada run feature "Modal de souscription sur /pe/[id] (montant min 10 000€, multiples de 1000€) branché sur POST /investments existant" --api-only`
+### D3. Modal souscription "Investir" → `POST /investments` — ✅ Fait (2026-07-04)
+- [x] Modal branché + validation métier serveur ajoutée (rôle PE_INVESTOR, ticket min par deal, statut OPEN)
+- [x] **Correctif critique en revue** : `raisedAmount` n'était jamais incrémenté nulle part — overfunding possible sans contrôle. Fix transactionnel avec verrou de ligne (`FOR UPDATE`), ferme la race condition.
+- Run ADA : `feature-modal-de-souscription-investir-20260704-2132` — COMPLETED. Détail : `docs/features/d3-investment-subscription.md`.
+- Backlog : idempotence serveur (Idempotency-Key) avant intégration paiement réelle.
 
 ### D4. Flow KYC investisseur
 Absent du mockup et du code — nécessaire pour gater l'accès au deal flow (mentionné dans les specs d'origine et le schema Prisma `KycDocument`).

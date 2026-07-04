@@ -9,6 +9,9 @@ import {
 import { Badge, Btn } from '@/components/ui';
 import { formatNumber } from '@/lib/utils';
 import { dealsApi } from '@/lib/api';
+import { useAppStore } from '@/store/app.store';
+import { AuthModal } from '@/components/auth/AuthModal';
+import { InvestModal } from '@/components/deals/InvestModal';
 import type { Deal } from '@/types';
 
 interface PageProps {
@@ -59,6 +62,19 @@ export default function DealDetailPage({ params }: PageProps) {
   const [deal, setDeal] = useState<Deal | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>('overview');
+  const [investOpen, setInvestOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const user = useAppStore((s) => s.user);
+
+  const handleInvestClick = () => {
+    // Cas non connecté : ouvrir la connexion plutôt que d'envoyer une requête vouée à un 401.
+    const hasToken = typeof window !== 'undefined' && !!localStorage.getItem('iv_token');
+    if (!user && !hasToken) {
+      setAuthOpen(true);
+      return;
+    }
+    setInvestOpen(true);
+  };
 
   useEffect(() => {
     dealsApi
@@ -295,10 +311,26 @@ export default function DealDetailPage({ params }: PageProps) {
         </div>
 
         {/* CTA Investir */}
-        <Btn variant="primary" disabled fullWidth size="lg">
-          Investir — bientôt disponible
+        <Btn variant="primary" fullWidth size="lg" onClick={handleInvestClick}>
+          Investir
         </Btn>
       </div>
+
+      <InvestModal
+        open={investOpen}
+        onClose={() => setInvestOpen(false)}
+        dealId={deal.id}
+        dealTitle={deal.title}
+        minTicket={ticketMin ?? undefined}
+        maxTicket={deal.maxTicket}
+      />
+
+      {authOpen && (
+        <AuthModal
+          defaultTab="login"
+          onClose={() => setAuthOpen(false)}
+        />
+      )}
     </div>
   );
 }

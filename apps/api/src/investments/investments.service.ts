@@ -1,5 +1,5 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, InvestStatus } from '@prisma/client';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, InvestStatus, DealStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvestmentDto } from './dto/create-investment.dto';
 
@@ -28,21 +28,64 @@ export class InvestmentsService {
   }
 
   async create(investorId: string, dto: CreateInvestmentDto) {
-    const deal = await this.prisma.deal.findUnique({ where: { id: dto.dealId } });
+    return this.prisma.$transaction(async (tx) => {
+      // SELECT ... FOR UPDATE locks this deal row for the duration of the
+      // transaction: a concurrent create() on the same deal blocks until
+      // this one commits, closing the overfunding race window rather than
+      // just narrowing it (plain read-then-write under READ COMMITTED would
+      // let two simultaneous investments both read the pre-update
+      // raisedAmount and jointly exceed targetAmount).
+      const [deal] = await tx.$queryRaw<
+        Array<{
+          id: string;
+          status: DealStatus;
+          targetAmount: Prisma.Decimal;
+          raisedAmount: Prisma.Decimal;
+          minTicket: Prisma.Decimal;
+        }>
+      >`SELECT "id", "status", "targetAmount", "raisedAmount", "minTicket"
+        FROM "pe"."deals" WHERE "id" = ${dto.dealId} FOR UPDATE`;
 
-    if (!deal) {
-      throw new NotFoundException(`Deal ${dto.dealId} introuvable`);
-    }
+      if (!deal) {
+        throw new NotFoundException(`Deal ${dto.dealId} introuvable`);
+      }
 
-    return this.prisma.investment.create({
-      data: {
-        investorId,
-        dealId: dto.dealId,
-        amount: dto.amount,
-        nav: dto.nav,
-        status: 'ACTIVE',
-      },
-      include: { deal: true },
+      if (deal.status !== DealStatus.OPEN) {
+        throw new ConflictException(`Deal ${dto.dealId} n'est pas ouvert aux investissements`);
+      }
+
+      const amount = new Prisma.Decimal(dto.amount);
+      const minTicket = new Prisma.Decimal(deal.minTicket);
+      if (amount.lessThan(minTicket)) {
+        throw new ConflictException(`Ticket minimum pour ce deal : ${minTicket.toString()} €`);
+      }
+
+      const targetAmount = new Prisma.Decimal(deal.targetAmount);
+      const newRaised = new Prisma.Decimal(deal.raisedAmount).plus(amount);
+      if (newRaised.greaterThan(targetAmount)) {
+        throw new ConflictException(
+          `Montant restant insuffisant sur ce deal (capacité dépassée)`,
+        );
+      }
+
+      await tx.deal.update({
+        where: { id: dto.dealId },
+        data: {
+          raisedAmount: newRaised,
+          status: newRaised.greaterThanOrEqualTo(targetAmount) ? DealStatus.CLOSED : deal.status,
+        },
+      });
+
+      return tx.investment.create({
+        data: {
+          investorId,
+          dealId: dto.dealId,
+          amount: dto.amount,
+          nav: dto.nav,
+          status: 'ACTIVE',
+        },
+        include: { deal: true },
+      });
     });
   }
 
