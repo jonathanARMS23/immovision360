@@ -259,8 +259,8 @@ async function main() {
   await prisma.dealUpdate.createMany({
     skipDuplicates: true,
     data: [
-      { dealId: deal1.id, title: 'Démarrage des fondations', content: 'Les travaux de terrassement sont terminés. Les fondations démarrent la semaine prochaine.', type: 'construction', publishedAt: new Date('2026-04-15') },
-      { dealId: deal2.id, title: 'Clôture imminente — 680k€ restants', content: 'Il reste 680 000€ disponibles. Clôture dans 3 semaines.', type: 'fundraising', publishedAt: new Date('2026-06-01') },
+      { dealId: deal1.id, title: 'Démarrage des fondations', content: 'Les travaux de terrassement sont terminés. Les fondations démarrent la semaine prochaine.', type: 'CONSTRUCTION_UPDATE', publishedAt: new Date('2026-04-15') },
+      { dealId: deal2.id, title: 'Clôture imminente — 680k€ restants', content: 'Il reste 680 000€ disponibles. Clôture dans 3 semaines.', type: 'CALL_OF_FUNDS', publishedAt: new Date('2026-06-01') },
     ],
   });
 

@@ -38,6 +38,36 @@ function adaptListing(raw: Record<string, unknown>): Listing {
   } as unknown as Listing;
 }
 
+const INVEST_STATUS_LABEL: Record<string, Investment['status']> = {
+  ACTIVE: 'Actif',
+  PENDING: 'Actif',
+  EXITED: 'Liquidé',
+  DEFAULTED: 'Liquidé',
+};
+
+function adaptInvestment(raw: Record<string, unknown>): Investment {
+  const deal = raw.deal as Record<string, unknown> | undefined;
+  const amount = Number(raw.amount ?? 0);
+  const nav = raw.nav != null ? Number(raw.nav) : amount;
+  const dateSource = (raw.signedAt as string) ?? (raw.createdAt as string);
+  return {
+    id: raw.id as string,
+    dealTitle: (deal?.title as string) ?? '',
+    type: (deal?.type as string) ?? '',
+    invested: amount,
+    currentValue: nav,
+    irr: Number(raw.realizedIrr ?? deal?.expectedIrr ?? 0),
+    moic: Number(deal?.expectedMoic ?? 0),
+    status: INVEST_STATUS_LABEL[raw.status as string] ?? 'Actif',
+    date: dateSource ? new Date(dateSource).toLocaleDateString('fr-FR') : '—',
+    distributions: Number(raw.totalDistributed ?? 0),
+    dealId: raw.dealId as string,
+    amount,
+    nav,
+    deal: deal as Deal | undefined,
+  };
+}
+
 function adaptDeal(raw: Record<string, unknown>): Deal {
   const raisedAmount = (raw.raisedAmount as number) ?? (raw.raised as number) ?? 0;
   const targetAmount = (raw.targetAmount as number) ?? (raw.total as number) ?? 0;
@@ -139,14 +169,74 @@ export const authApi = {
   },
 };
 
+export interface PortfolioSummary {
+  totalInvested: number;
+  totalNav: number;
+  totalIRR: number;
+  totalDistributed: number;
+  nbDeals: number;
+  activeDeals: number;
+  performance: number;
+}
+
+export interface PortfolioSnapshotPoint {
+  id: string;
+  totalNav: number;
+  totalInvested: number;
+  totalIrr: number;
+  performance: number;
+  createdAt: string;
+}
+
+export type UpcomingEventType =
+  | 'CALL_OF_FUNDS'
+  | 'DISTRIBUTION'
+  | 'SHAREHOLDERS_MEETING'
+  | 'CONSTRUCTION_UPDATE'
+  | 'REPORT'
+  | 'OTHER';
+
+export interface UpcomingEvent {
+  id: string;
+  dealId: string;
+  title: string;
+  content: string;
+  type: UpcomingEventType;
+  scheduledAt: string;
+  amount: number | null;
+}
+
 export const investmentsApi = {
   getMy: async (): Promise<Investment[]> => {
-    const { data } = await api.get<Investment[]>('/investments/my');
+    const { data } = await api.get<Record<string, unknown>[]>('/investments/my');
+    return data.map(adaptInvestment);
+  },
+  getSummary: async (): Promise<PortfolioSummary> => {
+    const { data } = await api.get<PortfolioSummary>('/investments/portfolio-summary');
     return data;
   },
-  getSummary: async () => {
-    const { data } = await api.get('/investments/portfolio-summary');
-    return data;
+  getHistory: async (): Promise<PortfolioSnapshotPoint[]> => {
+    const { data } = await api.get<Record<string, unknown>[]>('/investments/portfolio-history');
+    return data.map((s) => ({
+      id: s.id as string,
+      totalNav: Number(s.totalNav),
+      totalInvested: Number(s.totalInvested),
+      totalIrr: Number(s.totalIrr),
+      performance: Number(s.performance),
+      createdAt: s.createdAt as string,
+    }));
+  },
+  getUpcomingEvents: async (): Promise<UpcomingEvent[]> => {
+    const { data } = await api.get<Record<string, unknown>[]>('/investments/upcoming-events');
+    return data.map((e) => ({
+      id: e.id as string,
+      dealId: e.dealId as string,
+      title: e.title as string,
+      content: e.content as string,
+      type: e.type as UpcomingEventType,
+      scheduledAt: e.scheduledAt as string,
+      amount: e.amount != null ? Number(e.amount) : null,
+    }));
   },
 };
 

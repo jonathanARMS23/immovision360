@@ -11,8 +11,15 @@ import type { LucideIcon } from 'lucide-react';
 import { DealCard } from '@/components/deals/DealCard';
 import { Badge, Btn } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
-import { dealsApi } from '@/lib/api';
-import { DEALS, INVESTMENTS, NAV_EVENTS, NAV_CHART_DATA } from '@/lib/data';
+import {
+  dealsApi,
+  investmentsApi,
+  type PortfolioSummary,
+  type PortfolioSnapshotPoint,
+  type UpcomingEvent,
+  type UpcomingEventType,
+} from '@/lib/api';
+import { DEALS } from '@/lib/data';
 import type { Deal, Investment } from '@/types';
 
 type Period = '1M' | '6M' | '1A' | 'Tout';
@@ -32,46 +39,51 @@ const NAV_ITEMS: NavEntry[] = [
   { id: 'settings', icon: Settings, label: 'Paramètres' },
 ];
 
-const KPIS = [
-  {
-    label: 'NAV totale',
-    value: '847 500 €',
-    delta: '+28,5%',
-    positive: true,
-    icon: DollarSign,
-    sub: 'Valorisation actuelle',
-  },
-  {
-    label: 'IRR moyen',
-    value: '11,3%',
-    delta: '+1,2pt',
-    positive: true,
-    icon: TrendingUp,
-    sub: 'Sur le portefeuille',
-  },
-  {
-    label: 'Capital investi',
-    value: '580 000 €',
-    delta: '3 deals actifs',
-    positive: true,
-    icon: BarChart3,
-    sub: 'Déployé',
-  },
-  {
-    label: 'Distributions',
-    value: '42 300 €',
-    delta: '+8 400 € ce trim.',
-    positive: true,
-    icon: DollarSign,
-    sub: 'Perçues à ce jour',
-  },
-];
+function buildKpis(summary: PortfolioSummary | null) {
+  const performancePositive = (summary?.performance ?? 0) >= 0;
+  return [
+    {
+      label: 'NAV totale',
+      value: summary ? `${formatNumber(summary.totalNav)} €` : '—',
+      delta: summary ? `${performancePositive ? '+' : ''}${summary.performance.toFixed(1)}%` : '—',
+      positive: performancePositive,
+      icon: DollarSign,
+      sub: 'Valorisation actuelle',
+    },
+    {
+      label: 'IRR moyen',
+      value: summary ? `${summary.totalIRR.toFixed(1)}%` : '—',
+      delta: summary ? `${summary.nbDeals} deal${summary.nbDeals > 1 ? 's' : ''}` : '—',
+      positive: (summary?.totalIRR ?? 0) >= 0,
+      icon: TrendingUp,
+      sub: 'Sur le portefeuille',
+    },
+    {
+      label: 'Capital investi',
+      value: summary ? `${formatNumber(summary.totalInvested)} €` : '—',
+      delta: summary ? `${summary.activeDeals} deal${summary.activeDeals > 1 ? 's' : ''} actif${summary.activeDeals > 1 ? 's' : ''}` : '—',
+      positive: true,
+      icon: BarChart3,
+      sub: 'Déployé',
+    },
+    {
+      label: 'Distributions',
+      value: summary ? `${formatNumber(summary.totalDistributed)} €` : '—',
+      delta: '',
+      positive: true,
+      icon: DollarSign,
+      sub: 'Perçues à ce jour',
+    },
+  ];
+}
 
-const EVENT_ICONS = {
-  ag: { icon: Users, color: 'var(--color-accent-primary)' },
-  appel: { icon: DollarSign, color: 'var(--color-warning)' },
-  distribution: { icon: TrendingUp, color: 'var(--color-success)' },
-  rapport: { icon: FileText, color: 'var(--color-gold)' },
+const EVENT_ICONS: Record<UpcomingEventType, { icon: LucideIcon; color: string }> = {
+  SHAREHOLDERS_MEETING: { icon: Users, color: 'var(--color-accent-primary)' },
+  CALL_OF_FUNDS: { icon: DollarSign, color: 'var(--color-warning)' },
+  DISTRIBUTION: { icon: TrendingUp, color: 'var(--color-success)' },
+  REPORT: { icon: FileText, color: 'var(--color-gold)' },
+  CONSTRUCTION_UPDATE: { icon: Building2, color: 'var(--color-text-secondary)' },
+  OTHER: { icon: Bell, color: 'var(--color-text-tertiary)' },
 };
 
 export default function PEDashboard() {
@@ -79,25 +91,74 @@ export default function PEDashboard() {
   const [period, setPeriod] = useState<Period>('1A');
   const [expandedInvestment, setExpandedInvestment] = useState<string | null>(null);
   const [deals, setDeals] = useState<Deal[]>(DEALS);
-  const [investments] = useState<Investment[]>(INVESTMENTS);
+  const [investments, setInvestments] = useState<Investment[]>([]);
+  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
+  const [history, setHistory] = useState<PortfolioSnapshotPoint[]>([]);
+  const [events, setEvents] = useState<UpcomingEvent[]>([]);
+  const [loadingDashboard, setLoadingDashboard] = useState(true);
 
   useEffect(() => {
     dealsApi.getAll().then(setDeals).catch(() => setDeals(DEALS));
   }, []);
 
-  // Compute chart dimensions
+  useEffect(() => {
+    Promise.all([
+      investmentsApi.getMy().catch(() => []),
+      investmentsApi.getSummary().catch(() => null),
+      investmentsApi.getHistory().catch(() => []),
+      investmentsApi.getUpcomingEvents().catch(() => []),
+    ])
+      .then(([myInvestments, portfolioSummary, portfolioHistory, upcomingEvents]) => {
+        setInvestments(myInvestments);
+        setSummary(portfolioSummary);
+        setHistory(portfolioHistory);
+        setEvents(upcomingEvents);
+      })
+      .finally(() => setLoadingDashboard(false));
+  }, []);
+
+  const kpis = buildKpis(summary);
+
+  // Répartition par type de bien — calculée depuis les investissements réels
+  // (montant investi par type), pas des pourcentages fixes.
+  const allocation = (() => {
+    const byType = new Map<string, number>();
+    investments.forEach((inv) => {
+      byType.set(inv.type || 'Autre', (byType.get(inv.type || 'Autre') ?? 0) + inv.invested);
+    });
+    const total = Array.from(byType.values()).reduce((s, v) => s + v, 0);
+    const colors = ['var(--color-accent-primary)', 'var(--color-gold)', 'var(--color-success)', 'var(--color-warning)'];
+    return Array.from(byType.entries())
+      .map(([label, amount], i) => ({
+        label,
+        pct: total > 0 ? Math.round((amount / total) * 100) : 0,
+        color: colors[i % colors.length],
+      }))
+      .sort((a, b) => b.pct - a.pct);
+  })();
+
+  // Compute chart dimensions — l'historique s'accumule avec l'usage réel
+  // (un snapshot par appel de portfolio-summary), donc peut être court/vide
+  // au début d'une nouvelle plateforme : pas de données de remplacement.
   const chartW = 560;
   const chartH = 180;
   const chartPad = 32;
-  const values = NAV_CHART_DATA.map((d) => d.value);
-  const minV = Math.min(...values) * 0.95;
-  const maxV = Math.max(...values) * 1.02;
+  const hasChartData = history.length >= 2;
+  const values = hasChartData ? history.map((d) => d.totalNav) : [];
+  const minV = hasChartData ? Math.min(...values) * 0.95 : 0;
+  const maxV = hasChartData ? Math.max(...values) * 1.02 : 1;
 
-  const toX = (i: number) => chartPad + (i / (NAV_CHART_DATA.length - 1)) * (chartW - chartPad * 2);
-  const toY = (v: number) => chartH - chartPad - ((v - minV) / (maxV - minV)) * (chartH - chartPad * 2);
+  const toX = (i: number) => chartPad + (i / Math.max(history.length - 1, 1)) * (chartW - chartPad * 2);
+  const toY = (v: number) => chartH - chartPad - ((v - minV) / (maxV - minV || 1)) * (chartH - chartPad * 2);
 
-  const polyline = NAV_CHART_DATA.map((d, i) => `${toX(i)},${toY(d.value)}`).join(' ');
-  const areaPath = `M ${toX(0)},${toY(NAV_CHART_DATA[0].value)} ${NAV_CHART_DATA.map((d, i) => `L ${toX(i)},${toY(d.value)}`).join(' ')} L ${toX(NAV_CHART_DATA.length - 1)},${chartH - chartPad} L ${toX(0)},${chartH - chartPad} Z`;
+  const polyline = hasChartData ? history.map((d, i) => `${toX(i)},${toY(d.totalNav)}`).join(' ') : '';
+  const areaPath = hasChartData
+    ? `M ${toX(0)},${toY(history[0].totalNav)} ${history.map((d, i) => `L ${toX(i)},${toY(d.totalNav)}`).join(' ')} L ${toX(history.length - 1)},${chartH - chartPad} L ${toX(0)},${chartH - chartPad} Z`
+    : '';
+  const chartPerformanceLabel =
+    hasChartData && history[0].totalInvested > 0
+      ? `${history[history.length - 1].performance >= 0 ? '+' : ''}${history[history.length - 1].performance.toFixed(1)}%`
+      : null;
 
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: 'var(--color-bg-secondary)' }}>
@@ -210,7 +271,7 @@ export default function PEDashboard() {
           {activeNav === 'overview' && (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {KPIS.map(({ label, value, delta, positive, icon: Icon, sub }, i) => (
+                {kpis.map(({ label, value, delta, positive, icon: Icon, sub }, i) => (
                   <div
                     key={i}
                     className="p-5 rounded-[var(--radius-lg)] border border-[var(--color-border-default)]"
@@ -220,16 +281,18 @@ export default function PEDashboard() {
                       <div className="w-9 h-9 rounded-lg bg-[var(--color-surface-subtle)] flex items-center justify-center">
                         <Icon className="w-5 h-5 text-[var(--color-text-secondary)]" />
                       </div>
-                      <span
-                        className={cn(
-                          'text-xs font-medium px-1.5 py-0.5 rounded',
-                          positive
-                            ? 'text-[var(--color-success)] bg-emerald-50'
-                            : 'text-[var(--color-danger)] bg-red-50'
-                        )}
-                      >
-                        {delta}
-                      </span>
+                      {delta && (
+                        <span
+                          className={cn(
+                            'text-xs font-medium px-1.5 py-0.5 rounded',
+                            positive
+                              ? 'text-[var(--color-success)] bg-emerald-50'
+                              : 'text-[var(--color-danger)] bg-red-50'
+                          )}
+                        >
+                          {delta}
+                        </span>
+                      )}
                     </div>
                     <p className="text-2xl font-bold text-[var(--color-text-primary)]">{value}</p>
                     <p className="text-xs text-[var(--color-text-tertiary)] mt-0.5">{sub}</p>
@@ -245,71 +308,85 @@ export default function PEDashboard() {
               >
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-[var(--color-text-primary)]">Évolution de la NAV</h3>
-                  <Badge variant="goldLight" size="sm">+62,9% sur 12 mois</Badge>
+                  {chartPerformanceLabel && (
+                    <Badge variant="goldLight" size="sm">{chartPerformanceLabel} depuis le premier relevé</Badge>
+                  )}
                 </div>
-                <div className="overflow-x-auto">
-                  <svg
-                    viewBox={`0 0 ${chartW} ${chartH}`}
-                    className="w-full"
-                    style={{ minWidth: '320px', height: '180px' }}
-                  >
-                    <defs>
-                      <linearGradient id="navGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="var(--color-accent-primary)" stopOpacity="0.3" />
-                        <stop offset="100%" stopColor="var(--color-accent-primary)" stopOpacity="0.02" />
-                      </linearGradient>
-                    </defs>
-                    {/* Grid lines */}
-                    {[0, 0.25, 0.5, 0.75, 1].map((t, i) => (
-                      <line
-                        key={i}
-                        x1={chartPad}
-                        y1={chartPad + t * (chartH - chartPad * 2)}
-                        x2={chartW - chartPad}
-                        y2={chartPad + t * (chartH - chartPad * 2)}
-                        stroke="var(--color-border-default)"
-                        strokeWidth={1}
+                {hasChartData ? (
+                  <div className="overflow-x-auto">
+                    <svg
+                      viewBox={`0 0 ${chartW} ${chartH}`}
+                      className="w-full"
+                      style={{ minWidth: '320px', height: '180px' }}
+                    >
+                      <defs>
+                        <linearGradient id="navGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="var(--color-accent-primary)" stopOpacity="0.3" />
+                          <stop offset="100%" stopColor="var(--color-accent-primary)" stopOpacity="0.02" />
+                        </linearGradient>
+                      </defs>
+                      {/* Grid lines */}
+                      {[0, 0.25, 0.5, 0.75, 1].map((t, i) => (
+                        <line
+                          key={i}
+                          x1={chartPad}
+                          y1={chartPad + t * (chartH - chartPad * 2)}
+                          x2={chartW - chartPad}
+                          y2={chartPad + t * (chartH - chartPad * 2)}
+                          stroke="var(--color-border-default)"
+                          strokeWidth={1}
+                        />
+                      ))}
+                      {/* Area fill */}
+                      <path d={areaPath} fill="url(#navGrad)" />
+                      {/* Line */}
+                      <polyline
+                        points={polyline}
+                        fill="none"
+                        stroke="var(--color-accent-primary)"
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
-                    ))}
-                    {/* Area fill */}
-                    <path d={areaPath} fill="url(#navGrad)" />
-                    {/* Line */}
-                    <polyline
-                      points={polyline}
-                      fill="none"
-                      stroke="var(--color-accent-primary)"
-                      strokeWidth={2.5}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    {/* Points */}
-                    {NAV_CHART_DATA.map((d, i) => (
-                      <circle
-                        key={i}
-                        cx={toX(i)}
-                        cy={toY(d.value)}
-                        r={3}
-                        fill="var(--color-accent-primary)"
-                        stroke="white"
-                        strokeWidth={2}
-                      />
-                    ))}
-                    {/* Month labels */}
-                    {NAV_CHART_DATA.map((d, i) => (
-                      <text
-                        key={i}
-                        x={toX(i)}
-                        y={chartH - 6}
-                        textAnchor="middle"
-                        fontSize={9}
-                        fill="var(--color-text-tertiary)"
-                        style={{ fontFamily: 'Inter, sans-serif' }}
-                      >
-                        {d.month}
-                      </text>
-                    ))}
-                  </svg>
-                </div>
+                      {/* Points */}
+                      {history.map((d, i) => (
+                        <circle
+                          key={d.id}
+                          cx={toX(i)}
+                          cy={toY(d.totalNav)}
+                          r={3}
+                          fill="var(--color-accent-primary)"
+                          stroke="white"
+                          strokeWidth={2}
+                        />
+                      ))}
+                      {/* Date labels */}
+                      {history.map((d, i) => (
+                        <text
+                          key={d.id}
+                          x={toX(i)}
+                          y={chartH - 6}
+                          textAnchor="middle"
+                          fontSize={9}
+                          fill="var(--color-text-tertiary)"
+                          style={{ fontFamily: 'Inter, sans-serif' }}
+                        >
+                          {new Date(d.createdAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}
+                        </text>
+                      ))}
+                    </svg>
+                  </div>
+                ) : (
+                  <div className="h-[140px] flex flex-col items-center justify-center text-center gap-1">
+                    <BarChart3 className="w-6 h-6 text-[var(--color-text-tertiary)]" />
+                    <p className="text-sm text-[var(--color-text-secondary)]">
+                      Historique en cours de constitution
+                    </p>
+                    <p className="text-xs text-[var(--color-text-tertiary)]">
+                      Le graphe s&apos;affichera dès qu&apos;au moins 2 relevés de portefeuille seront disponibles.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Timeline */}
@@ -320,36 +397,42 @@ export default function PEDashboard() {
                   style={{ background: 'var(--color-bg-elevated)' }}
                 >
                   <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">
-                    Événements récents
+                    Prochains événements
                   </h3>
-                  <div className="space-y-3">
-                    {NAV_EVENTS.map((event) => {
-                      const { icon: Icon, color } = EVENT_ICONS[event.type];
-                      return (
-                        <div key={event.id} className="flex items-start gap-3">
-                          <div
-                            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
-                            style={{ background: `${color}20` }}
-                          >
-                            <Icon className="w-4 h-4" style={{ color }} />
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
-                              {event.title}
-                            </p>
-                            <div className="flex items-center gap-2 mt-0.5">
-                              <p className="text-xs text-[var(--color-text-tertiary)]">
-                                {new Date(event.date).toLocaleDateString('fr-FR')}
+                  {events.length === 0 ? (
+                    <p className="text-sm text-[var(--color-text-tertiary)]">
+                      Aucun événement planifié pour l&apos;instant.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {events.map((event) => {
+                        const { icon: Icon, color } = EVENT_ICONS[event.type] ?? EVENT_ICONS.OTHER;
+                        return (
+                          <div key={event.id} className="flex items-start gap-3">
+                            <div
+                              className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                              style={{ background: `${color}20` }}
+                            >
+                              <Icon className="w-4 h-4" style={{ color }} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-[var(--color-text-primary)] truncate">
+                                {event.title}
                               </p>
-                              {event.amount && (
-                                <Badge variant="goldLight" size="sm">{event.amount}</Badge>
-                              )}
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <p className="text-xs text-[var(--color-text-tertiary)]">
+                                  {new Date(event.scheduledAt).toLocaleDateString('fr-FR')}
+                                </p>
+                                {event.amount != null && (
+                                  <Badge variant="goldLight" size="sm">{formatNumber(event.amount)} €</Badge>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Quick stats */}
@@ -360,26 +443,28 @@ export default function PEDashboard() {
                   <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">
                     Répartition du portefeuille
                   </h3>
-                  <div className="space-y-3">
-                    {[
-                      { label: 'Résidentiel', pct: 62, color: 'var(--color-accent-primary)' },
-                      { label: 'Bureau', pct: 26, color: 'var(--color-gold)' },
-                      { label: 'Commercial', pct: 12, color: 'var(--color-success)' },
-                    ].map(({ label, pct, color }) => (
-                      <div key={label}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className="text-sm text-[var(--color-text-secondary)]">{label}</span>
-                          <span className="text-sm font-semibold text-[var(--color-text-primary)]">{pct}%</span>
+                  {allocation.length === 0 ? (
+                    <p className="text-sm text-[var(--color-text-tertiary)]">
+                      Aucun investissement actif pour l&apos;instant.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {allocation.map(({ label, pct, color }) => (
+                        <div key={label}>
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="text-sm text-[var(--color-text-secondary)]">{label}</span>
+                            <span className="text-sm font-semibold text-[var(--color-text-primary)]">{pct}%</span>
+                          </div>
+                          <div className="h-2 rounded-full bg-[var(--color-border-default)] overflow-hidden">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${pct}%`, background: color }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-2 rounded-full bg-[var(--color-border-default)] overflow-hidden">
-                          <div
-                            className="h-full rounded-full"
-                            style={{ width: `${pct}%`, background: color }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </>
@@ -394,6 +479,12 @@ export default function PEDashboard() {
               <div className="p-4 border-b border-[var(--color-border-default)]">
                 <h3 className="font-semibold text-[var(--color-text-primary)]">Mes investissements</h3>
               </div>
+              {!loadingDashboard && investments.length === 0 ? (
+                <div className="py-12 text-center">
+                  <BarChart3 className="w-8 h-8 mx-auto mb-2 text-[var(--color-text-tertiary)]" />
+                  <p className="text-sm text-[var(--color-text-secondary)]">Aucun investissement pour l&apos;instant</p>
+                </div>
+              ) : (
               <div className="divide-y divide-[var(--color-border-default)]">
                 {investments.map((inv) => (
                   <div key={inv.id}>
@@ -467,6 +558,7 @@ export default function PEDashboard() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           )}
 

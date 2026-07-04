@@ -30,6 +30,18 @@ export class InvestmentsController {
     return this.investmentsService.getPortfolioSummary(user.id);
   }
 
+  @Get('portfolio-history')
+  @ApiOperation({ summary: 'Historique des snapshots du portefeuille' })
+  portfolioHistory(@CurrentUser() user: AuthUser) {
+    return this.investmentsService.getPortfolioHistory(user.id);
+  }
+
+  @Get('upcoming-events')
+  @ApiOperation({ summary: 'Prochains événements des deals actifs' })
+  upcomingEvents(@CurrentUser() user: AuthUser) {
+    return this.investmentsService.getUpcomingEvents(user.id);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Créer un investissement' })
   create(@CurrentUser() user: AuthUser, @Body() dto: CreateInvestmentDto) {

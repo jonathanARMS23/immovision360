@@ -238,3 +238,16 @@ Mis à jour le 2026-07-03 après audit du code réel + correction cartes (Mapbox
 | **Total restant** | **29 items** | **~75h** |
 
 **Hors scope de ce chiffrage :** `apps/360` (éditeur ImmoVision360) — scaffold avancé et fonctionnel (hotspots, floor plan, suggestions IA Ollama, vue mobile), pas encore audité item par item vis-à-vis de `ImmoVision_VirtualTour_NLP.pdf`. À faire dans un roadmap dédié si besoin.
+
+---
+
+## Epic D — en cours (2026-07-03/04)
+
+| Tâche | Statut | Notes |
+|---|---|---|
+| D1 — Dashboard PE complet | ✅ Fait | Voir `docs/features/d1-pe-dashboard.md` |
+| Snapshot portfolio idempotent/à delta | ⚪️ Backlog | Actuellement un `PortfolioSnapshot` est inséré à chaque appel de `GET /investments/portfolio-summary` — borné par le rate limiter (60/min/user) mais pas idéal à grande échelle |
+| D2 — Page détail deal `/pe/[id]` | ⬜ À faire | Voir `IMPLEMENTATION_STRATEGY.md` |
+| D3 — Modal souscription "Investir" | ⬜ À faire | Dépend de D2 |
+| D4 — Flow KYC investisseur | ⬜ À faire | |
+| D5 — Documents deal | ⬜ À faire | Dépend de D2 |

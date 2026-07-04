@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, InvestStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvestmentDto } from './dto/create-investment.dto';
 
@@ -52,23 +53,75 @@ export class InvestmentsService {
     });
 
     if (investments.length === 0) {
-      return { totalInvested: 0, totalNav: 0, totalIRR: 0, nbDeals: 0, activeDeals: 0, performance: 0 };
+      return {
+        totalInvested: 0,
+        totalNav: 0,
+        totalIRR: 0,
+        totalDistributed: 0,
+        nbDeals: 0,
+        activeDeals: 0,
+        performance: 0,
+      };
     }
 
     const totalInvested = investments.reduce((sum, inv) => sum + Number(inv.amount), 0);
     const totalNav = investments.reduce((sum, inv) => sum + Number(inv.nav ?? inv.amount), 0);
+    const totalDistributed = investments.reduce((sum, inv) => sum + Number(inv.totalDistributed), 0);
     const avgIrr =
       investments.reduce((sum, inv) => sum + Number(inv.deal.expectedIrr ?? 0), 0) / investments.length;
     const activeDeals = investments.filter((inv) => inv.status === 'ACTIVE').length;
     const performance = totalInvested > 0 ? ((totalNav - totalInvested) / totalInvested) * 100 : 0;
 
+    const totalIRR = Math.round(avgIrr * 100) / 100;
+    const roundedPerformance = Math.round(performance * 100) / 100;
+    const roundedDistributed = Math.round(totalDistributed * 100) / 100;
+
+    await this.prisma.portfolioSnapshot.create({
+      data: {
+        investorId,
+        totalNav: new Prisma.Decimal(totalNav),
+        totalInvested: new Prisma.Decimal(totalInvested),
+        totalIrr: new Prisma.Decimal(totalIRR),
+        performance: new Prisma.Decimal(roundedPerformance),
+      },
+    });
+
     return {
       totalInvested,
       totalNav,
-      totalIRR: Math.round(avgIrr * 100) / 100,
+      totalIRR,
+      totalDistributed: roundedDistributed,
       nbDeals: investments.length,
       activeDeals,
-      performance: Math.round(performance * 100) / 100,
+      performance: roundedPerformance,
     };
+  }
+
+  async getPortfolioHistory(investorId: string) {
+    return this.prisma.portfolioSnapshot.findMany({
+      where: { investorId },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async getUpcomingEvents(investorId: string) {
+    const activeInvestments = await this.prisma.investment.findMany({
+      where: { investorId, status: InvestStatus.ACTIVE },
+      select: { dealId: true },
+    });
+
+    const dealIds = activeInvestments.map((inv) => inv.dealId);
+
+    if (dealIds.length === 0) {
+      return [];
+    }
+
+    return this.prisma.dealUpdate.findMany({
+      where: {
+        dealId: { in: dealIds },
+        scheduledAt: { gt: new Date() },
+      },
+      orderBy: { scheduledAt: 'asc' },
+    });
   }
 }

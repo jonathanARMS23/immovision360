@@ -130,6 +130,17 @@ enum InvestStatus {
   @@schema("pe")
 }
 
+enum DealUpdateType {
+  CALL_OF_FUNDS
+  DISTRIBUTION
+  SHAREHOLDERS_MEETING
+  CONSTRUCTION_UPDATE
+  REPORT
+  OTHER
+
+  @@schema("pe")
+}
+
 enum KycDocType {
   ID_CARD
   PASSPORT
@@ -205,52 +216,53 @@ enum MsgRole {
 // ─────────────────────────────────────────────
 
 model User {
-  id             String    @id @default(uuid())
-  email          String    @unique
-  passwordHash   String?
-  fullName       String?
-  avatarUrl      String?
-  role           UserRole  @default(BUYER)
-  kycStatus      KycStatus @default(NONE)
-  phone          String?
-  locale         String    @default("fr")
-  isVerified     Boolean   @default(false)
-  lastSignInAt   DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String?
+  fullName     String?
+  avatarUrl    String?
+  role         UserRole  @default(BUYER)
+  kycStatus    KycStatus @default(NONE)
+  phone        String?
+  locale       String    @default("fr")
+  isVerified   Boolean   @default(false)
+  lastSignInAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
-  agentProfile   AgentProfile?
-  subscriptions  Subscription[]
-  listings       Listing[]
-  savedListings  SavedListing[]
-  contactRequests ContactRequest[]
-  conversations  Conversation[]   @relation("buyer")
-  agentConversations Conversation[] @relation("agent")
-  messages       Message[]
-  notifications  Notification[]
-  investments    Investment[]
-  kycDocuments   KycDocument[]
-  tourSessions   TourSession[]
-  searchLogs     SearchLog[]
+  agentProfile       AgentProfile?
+  subscriptions      Subscription[]
+  listings           Listing[]
+  savedListings      SavedListing[]
+  contactRequests    ContactRequest[]
+  conversations      Conversation[]      @relation("buyer")
+  agentConversations Conversation[]      @relation("agent")
+  messages           Message[]
+  notifications      Notification[]
+  investments        Investment[]
+  portfolioSnapshots PortfolioSnapshot[]
+  kycDocuments       KycDocument[]
+  tourSessions       TourSession[]
+  searchLogs         SearchLog[]
 
   @@map("users")
   @@schema("public")
 }
 
 model AgentProfile {
-  id             String   @id @default(uuid())
-  userId         String   @unique
-  agencyName     String?
-  licenseNumber  String?
-  bio            String?
+  id              String   @id @default(uuid())
+  userId          String   @unique
+  agencyName      String?
+  licenseNumber   String?
+  bio             String?
   specializations String[]
-  zones          String[]
-  rating         Decimal? @db.Decimal(3, 2)
-  reviewCount    Int      @default(0)
-  listingCount   Int      @default(0)
-  isVerifiedPro  Boolean  @default(false)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  zones           String[]
+  rating          Decimal? @db.Decimal(3, 2)
+  reviewCount     Int      @default(0)
+  listingCount    Int      @default(0)
+  isVerifiedPro   Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -259,17 +271,17 @@ model AgentProfile {
 }
 
 model Subscription {
-  id                  String    @id @default(uuid())
-  userId              String
-  plan                SubPlan
-  status              SubStatus @default(TRIALING)
-  stripeSubId         String?   @unique
-  stripeCustomerId    String?
-  currentPeriodStart  DateTime
-  currentPeriodEnd    DateTime
-  cancelAtPeriodEnd   Boolean   @default(false)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                 String    @id @default(uuid())
+  userId             String
+  plan               SubPlan
+  status             SubStatus @default(TRIALING)
+  stripeSubId        String?   @unique
+  stripeCustomerId   String?
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  cancelAtPeriodEnd  Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -282,49 +294,49 @@ model Subscription {
 // ─────────────────────────────────────────────
 
 model Listing {
-  id             String        @id @default(uuid())
-  ownerId        String
-  title          String
-  description    String?
-  price          Decimal       @db.Decimal(15, 2)
-  surfaceM2      Decimal       @db.Decimal(8, 2)
-  rooms          Int
-  bedrooms       Int
-  bathrooms      Int           @default(1)
-  floor          Int?
-  totalFloors    Int?
-  dpe            DpeRating     @default(C)
-  type           ListingType   @default(SALE)
-  status         ListingStatus @default(DRAFT)
+  id            String        @id @default(uuid())
+  ownerId       String
+  title         String
+  description   String?
+  price         Decimal       @db.Decimal(15, 2)
+  surfaceM2     Decimal       @db.Decimal(8, 2)
+  rooms         Int
+  bedrooms      Int
+  bathrooms     Int           @default(1)
+  floor         Int?
+  totalFloors   Int?
+  dpe           DpeRating     @default(C)
+  type          ListingType   @default(SALE)
+  status        ListingStatus @default(DRAFT)
   // address fields (PostGIS location via raw migration)
-  address        String?
-  city           String
-  district       String?
-  country        String        @default("FR")
-  lat            Float?
-  lng            Float?
+  address       String?
+  city          String
+  district      String?
+  country       String        @default("FR")
+  lat           Float?
+  lng           Float?
   // AI + computed
-  aiScore        Decimal?      @db.Decimal(3, 2)
-  priceEstimate  Decimal?      @db.Decimal(15, 2)
+  aiScore       Decimal?      @db.Decimal(3, 2)
+  priceEstimate Decimal?      @db.Decimal(15, 2)
   // metadata
-  yearBuilt      Int?
-  yearRenovated  Int?
-  features       Json          @default("{}")
-  images         String[]
-  badge          String?
-  viewCount      Int           @default(0)
-  saveCount      Int           @default(0)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  yearBuilt     Int?
+  yearRenovated Int?
+  features      Json          @default("{}")
+  images        String[]
+  badge         String?
+  viewCount     Int           @default(0)
+  saveCount     Int           @default(0)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
-  owner          User           @relation(fields: [ownerId], references: [id])
-  photos         ListingPhoto[]
-  savedBy        SavedListing[]
+  owner           User              @relation(fields: [ownerId], references: [id])
+  photos          ListingPhoto[]
+  savedBy         SavedListing[]
   contactRequests ContactRequest[]
-  views          ListingView[]
-  virtualTour    VirtualTour?
-  embeddings     ListingEmbedding?
-  priceEstimates PriceEstimate[]
+  views           ListingView[]
+  virtualTour     VirtualTour?
+  embeddings      ListingEmbedding?
+  priceEstimates  PriceEstimate[]
 
   @@index([city])
   @@index([status])
@@ -334,18 +346,18 @@ model Listing {
 }
 
 model ListingPhoto {
-  id           String   @id @default(uuid())
-  listingId    String
-  url          String
-  storagePath  String
-  orderIndex   Int      @default(0)
-  isCover      Boolean  @default(false)
-  aiScore      Decimal? @db.Decimal(3, 2)
-  width        Int?
-  height       Int?
-  createdAt    DateTime @default(now())
+  id          String   @id @default(uuid())
+  listingId   String
+  url         String
+  storagePath String
+  orderIndex  Int      @default(0)
+  isCover     Boolean  @default(false)
+  aiScore     Decimal? @db.Decimal(3, 2)
+  width       Int?
+  height      Int?
+  createdAt   DateTime @default(now())
 
-  listing  Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing  Listing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
   analysis PhotoAnalysis?
 
   @@index([listingId])
@@ -387,12 +399,12 @@ model ContactRequest {
 }
 
 model Conversation {
-  id            String   @id @default(uuid())
+  id            String    @id @default(uuid())
   listingId     String
   buyerId       String
   agentId       String
   lastMessageAt DateTime?
-  createdAt     DateTime @default(now())
+  createdAt     DateTime  @default(now())
 
   buyer    User      @relation("buyer", fields: [buyerId], references: [id])
   agent    User      @relation("agent", fields: [agentId], references: [id])
@@ -404,12 +416,12 @@ model Conversation {
 }
 
 model Message {
-  id             String   @id @default(uuid())
+  id             String    @id @default(uuid())
   conversationId String
   senderId       String
   content        String
   readAt         DateTime?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation(fields: [senderId], references: [id])
@@ -471,30 +483,30 @@ model SPV {
 }
 
 model Deal {
-  id            String     @id @default(uuid())
-  promoterId    String
-  spvId         String?
-  title         String
-  description   String?
-  type          DealType   @default(RESIDENTIAL)
-  status        DealStatus @default(DRAFT)
-  targetAmount  Decimal    @db.Decimal(15, 2)
-  raisedAmount  Decimal    @db.Decimal(15, 2) @default(0)
-  minTicket     Decimal    @db.Decimal(15, 2)
-  expectedIrr   Decimal    @db.Decimal(5, 2)
-  realizedIrr   Decimal?   @db.Decimal(5, 2)
-  expectedMoic  Decimal    @db.Decimal(5, 2)
+  id             String     @id @default(uuid())
+  promoterId     String
+  spvId          String?
+  title          String
+  description    String?
+  type           DealType   @default(RESIDENTIAL)
+  status         DealStatus @default(DRAFT)
+  targetAmount   Decimal    @db.Decimal(15, 2)
+  raisedAmount   Decimal    @default(0) @db.Decimal(15, 2)
+  minTicket      Decimal    @db.Decimal(15, 2)
+  expectedIrr    Decimal    @db.Decimal(5, 2)
+  realizedIrr    Decimal?   @db.Decimal(5, 2)
+  expectedMoic   Decimal    @db.Decimal(5, 2)
   durationMonths Int
-  aiDealScore   Decimal?   @db.Decimal(3, 2)
-  images        String[]
-  lat           Float?
-  lng           Float?
-  city          String?
-  country       String     @default("FR")
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  aiDealScore    Decimal?   @db.Decimal(3, 2)
+  images         String[]
+  lat            Float?
+  lng            Float?
+  city           String?
+  country        String     @default("FR")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
-  spv         SPV?          @relation(fields: [spvId], references: [id])
+  spv         SPV?           @relation(fields: [spvId], references: [id])
   investments Investment[]
   documents   DealDocument[]
   updates     DealUpdate[]
@@ -505,16 +517,19 @@ model Deal {
 }
 
 model Investment {
-  id          String       @id @default(uuid())
-  dealId      String
-  investorId  String
-  amount      Decimal      @db.Decimal(15, 2)
-  nav         Decimal?     @db.Decimal(15, 2)
-  realizedIrr Decimal?     @db.Decimal(5, 2)
-  status      InvestStatus @default(PENDING)
-  signedAt    DateTime?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id               String       @id @default(uuid())
+  dealId           String
+  investorId       String
+  amount           Decimal      @db.Decimal(15, 2)
+  nav              Decimal?     @db.Decimal(15, 2)
+  realizedIrr      Decimal?     @db.Decimal(5, 2)
+  totalDistributed Decimal      @default(0) @db.Decimal(15, 2)
+  status           InvestStatus @default(PENDING)
+  signedAt         DateTime?
+  activatedAt      DateTime?
+  exitedAt         DateTime?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   deal     Deal @relation(fields: [dealId], references: [id])
   investor User @relation(fields: [investorId], references: [id])
@@ -559,17 +574,35 @@ model DealDocument {
 }
 
 model DealUpdate {
-  id          String    @id @default(uuid())
+  id          String         @id @default(uuid())
   dealId      String
   title       String
   content     String
-  type        String    @default("update")
+  type        DealUpdateType @default(OTHER)
+  scheduledAt DateTime?
+  amount      Decimal?       @db.Decimal(15, 2)
   publishedAt DateTime?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime       @default(now())
 
   deal Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
 
   @@map("deal_updates")
+  @@schema("pe")
+}
+
+model PortfolioSnapshot {
+  id            String   @id @default(uuid())
+  investorId    String
+  totalNav      Decimal  @db.Decimal(15, 2)
+  totalInvested Decimal  @db.Decimal(15, 2)
+  totalIrr      Decimal  @db.Decimal(5, 2)
+  performance   Decimal  @db.Decimal(5, 2)
+  createdAt     DateTime @default(now())
+
+  investor User @relation(fields: [investorId], references: [id])
+
+  @@index([investorId, createdAt])
+  @@map("portfolio_snapshots")
   @@schema("pe")
 }
 
@@ -625,14 +658,14 @@ model PhotoAnalysis {
 }
 
 model SearchLog {
-  id            String   @id @default(uuid())
-  userId        String?
-  query         String
-  intent        String?
+  id             String   @id @default(uuid())
+  userId         String?
+  query          String
+  intent         String?
   filtersApplied Json?
-  resultsCount  Int      @default(0)
-  latencyMs     Int      @default(0)
-  createdAt     DateTime @default(now())
+  resultsCount   Int      @default(0)
+  latencyMs      Int      @default(0)
+  createdAt      DateTime @default(now())
 
   user User? @relation(fields: [userId], references: [id])
 
@@ -657,7 +690,7 @@ model VirtualTour {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  listing  Listing      @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  listing  Listing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
   rooms    Room[]
   sessions TourSession[]
 
@@ -677,9 +710,9 @@ model Room {
   description  String?
   createdAt    DateTime @default(now())
 
-  tour          VirtualTour @relation(fields: [tourId], references: [id], onDelete: Cascade)
-  hotspots      Hotspot[]   @relation("room")
-  linkedHotspots Hotspot[]  @relation("linked")
+  tour           VirtualTour @relation(fields: [tourId], references: [id], onDelete: Cascade)
+  hotspots       Hotspot[]   @relation("room")
+  linkedHotspots Hotspot[]   @relation("linked")
 
   @@index([tourId])
   @@map("rooms")

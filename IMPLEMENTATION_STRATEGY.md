@@ -159,11 +159,12 @@ ROADMAP #12. 6 étapes (type transaction, localisation+carte, caractéristiques,
 
 ## EPIC D — Private Equity investisseur (P1) — plus gros apport du mockup
 
-### D1. Dashboard PE complet
-Remplace/enrichit `/pe` actuel (liste de deals) avec ce que montre le mockup `iv-pe.jsx` : sidebar nav (Vue d'ensemble/Mes investissements/Deal flow/Documents/Paramètres), 4 KPIs (NAV, IRR, capital investi, distributions), graphe de performance NAV vs indice MSCI, table investissements avec timeline de cycle de vie dépliable, timeline d'événements à venir.
-- [ ] Backend : `GET /investments/portfolio-summary` existe déjà — vérifier qu'il couvre NAV historique (pour le graphe) et les événements à venir, sinon étendre
-- [ ] Frontend : layout sidebar + main, composants KPI cards, `PerformanceChart` (SVG/Recharts), `InvestmentsTable` avec accordéon, `EventsTimeline`
-- **Effort :** ~10h · **Commande :** `ada run feature "Dashboard investisseur PE complet sur /pe : sidebar de navigation, 4 KPIs (NAV/IRR/capital/distributions), graphe de performance NAV vs indice de référence, table des investissements avec timeline de cycle de vie dépliable par ligne, timeline des événements à venir (appels de fonds, distributions, AG SPV)"`
+### D1. Dashboard PE complet — ✅ Fait (2026-07-03/04)
+- [x] Migration Prisma : `PortfolioSnapshot`, `Investment.totalDistributed/activatedAt/exitedAt`, `DealUpdate` enum + `scheduledAt`/`amount` (données existantes préservées)
+- [x] Backend : `portfolio-summary` étendu + `portfolio-history` + `upcoming-events` (nouveaux), isolation stricte par investisseur
+- [x] Frontend : KPIs, graphe NAV (avec état "historique en cours de constitution"), timeline événements, répartition du portefeuille, table investissements — tous branchés sur données réelles, aucune fausse donnée en prod
+- Run ADA : `feature-dashboard-investisseur-pe-comp-20260703-2201` — COMPLETED. Détail : `docs/features/d1-pe-dashboard.md`.
+- Backlog issu de la revue : rendre le snapshot idempotent/à delta plutôt que systématique sur chaque GET.
 
 ### D2. Page détail deal `/pe/[id]`
 ROADMAP #13, enrichie par le mockup (breakdown du score IA, onglets documents/Q&A).
