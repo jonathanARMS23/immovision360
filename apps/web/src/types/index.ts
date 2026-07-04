@@ -45,6 +45,18 @@ export interface Deal {
   minTicket?: number;
   raisedAmount?: number;
   targetAmount?: number;
+  expectedIrr?: number;
+  expectedMoic?: number;
+  durationMonths?: number;
+  aiDealScore?: number;
+  locationScore?: number | null;
+  valuationScore?: number | null;
+  promoterScore?: number | null;
+  marketRiskScore?: number | null;
+  maxTicket?: number;
+  createdAt?: string;
+  documents?: { id: string; name: string; type: string; url: string; isPublic: boolean }[];
+  investments?: { amount: number }[];
 }
 
 export interface Investment {

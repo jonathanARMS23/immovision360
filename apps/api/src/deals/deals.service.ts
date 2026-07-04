@@ -22,7 +22,23 @@ export class DealsService {
   async findOne(id: string) {
     const deal = await this.prisma.deal.findUnique({
       where: { id },
-      include: { investments: { select: { amount: true } } },
+      include: {
+        investments: { select: { amount: true } },
+        // Endpoint public sans guard : on ne remonte QUE les documents
+        // publics. Filtrage au niveau DB (where sur la relation) plutôt
+        // qu'un filtre post-fetch : aucun document privé ne quitte la base,
+        // approche déclarative et sans logique de tableau dans le service.
+        documents: {
+          where: { isPublic: true },
+          select: {
+            id: true,
+            name: true,
+            type: true,
+            url: true,
+            isPublic: true,
+          },
+        },
+      },
     });
 
     if (!deal) {

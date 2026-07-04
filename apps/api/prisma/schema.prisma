@@ -497,7 +497,11 @@ model Deal {
   realizedIrr    Decimal?   @db.Decimal(5, 2)
   expectedMoic   Decimal    @db.Decimal(5, 2)
   durationMonths Int
-  aiDealScore    Decimal?   @db.Decimal(3, 2)
+  aiDealScore     Decimal?  @db.Decimal(3, 2)
+  locationScore   Decimal?  @db.Decimal(3, 2)
+  valuationScore  Decimal?  @db.Decimal(3, 2)
+  promoterScore   Decimal?  @db.Decimal(3, 2)
+  marketRiskScore Decimal?  @db.Decimal(3, 2)
   images         String[]
   lat            Float?
   lng            Float?

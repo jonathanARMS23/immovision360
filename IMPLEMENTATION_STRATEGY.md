@@ -166,9 +166,10 @@ ROADMAP #12. 6 étapes (type transaction, localisation+carte, caractéristiques,
 - Run ADA : `feature-dashboard-investisseur-pe-comp-20260703-2201` — COMPLETED. Détail : `docs/features/d1-pe-dashboard.md`.
 - Backlog issu de la revue : rendre le snapshot idempotent/à delta plutôt que systématique sur chaque GET.
 
-### D2. Page détail deal `/pe/[id]`
-ROADMAP #13, enrichie par le mockup (breakdown du score IA, onglets documents/Q&A).
-- **Effort :** ~5h · **Commande :** `ada run feature "Page /pe/[id] : hero, IRR cible, gauge de progression de levée, breakdown du score IA (localisation/potentiel/promoteur/risque), onglets Documents et Q&A, CTA Investir"`
+### D2. Page détail deal `/pe/[id]` — ✅ Fait (2026-07-04)
+- [x] Migration additive (4 colonnes breakdown score IA), `GET /deals/:id` étendu (documents filtrés isPublic, breakdown)
+- [x] Page complète : hero, gauge, métriques, breakdown score (masqué si vide), onglets (Q&A reporté), CTA Investir désactivé (scope D3)
+- Run ADA : `feature-page-pe-id-apps-web-hero-du-de-20260704-0854` — COMPLETED. Détail : `docs/features/d2-deal-detail-page.md`.
 
 ### D3. Modal souscription "Investir" → `POST /investments`
 Le endpoint API existe déjà (audit du 2026-07-03) — il manque uniquement le branchement front.

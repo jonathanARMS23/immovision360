@@ -247,7 +247,8 @@ Mis à jour le 2026-07-03 après audit du code réel + correction cartes (Mapbox
 |---|---|---|
 | D1 — Dashboard PE complet | ✅ Fait | Voir `docs/features/d1-pe-dashboard.md` |
 | Snapshot portfolio idempotent/à delta | ⚪️ Backlog | Actuellement un `PortfolioSnapshot` est inséré à chaque appel de `GET /investments/portfolio-summary` — borné par le rate limiter (60/min/user) mais pas idéal à grande échelle |
-| D2 — Page détail deal `/pe/[id]` | ⬜ À faire | Voir `IMPLEMENTATION_STRATEGY.md` |
+| D2 — Page détail deal `/pe/[id]` | ✅ Fait | Voir `docs/features/d2-deal-detail-page.md` |
+| Peupler le breakdown score IA (locationScore/valuationScore/promoterScore/marketRiskScore) | ⚪️ Backlog | Colonnes ajoutées en D2, jamais peuplées (ni seed ni DTO création deal) — la section breakdown de `/pe/[id]` est dormante tant que ces données n'existent pas |
 | D3 — Modal souscription "Investir" | ⬜ À faire | Dépend de D2 |
 | D4 — Flow KYC investisseur | ⬜ À faire | |
 | D5 — Documents deal | ⬜ À faire | Dépend de D2 |

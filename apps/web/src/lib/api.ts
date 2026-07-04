@@ -132,6 +132,10 @@ export const dealsApi = {
     const { data } = await api.get<Record<string, unknown>[]>('/deals');
     return data.map(adaptDeal);
   },
+  getById: async (id: string): Promise<Deal> => {
+    const { data } = await api.get<Record<string, unknown>>(`/deals/${id}`);
+    return adaptDeal(data);
+  },
 };
 
 export const searchApi = {
