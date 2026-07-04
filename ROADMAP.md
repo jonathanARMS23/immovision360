@@ -252,4 +252,4 @@ Mis à jour le 2026-07-03 après audit du code réel + correction cartes (Mapbox
 | D3 — Modal souscription "Investir" | ✅ Fait | Voir `docs/features/d3-investment-subscription.md` — correctif overfunding critique inclus |
 | Idempotence serveur sur POST /investments | ⚪️ Backlog | Pas de header Idempotency-Key — un retry réseau peut créer un double engagement. À traiter avant intégration paiement réelle |
 | D4 — Flow KYC investisseur | ⬜ À faire | |
-| D5 — Documents deal | ⬜ À faire | Dépend de D2 |
+| D5 — Documents deal | ✅ Déjà satisfaite par D2 | Aucun code nécessaire — voir `IMPLEMENTATION_STRATEGY.md` |

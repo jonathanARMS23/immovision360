@@ -181,8 +181,8 @@ ROADMAP #12. 6 étapes (type transaction, localisation+carte, caractéristiques,
 Absent du mockup et du code — nécessaire pour gater l'accès au deal flow (mentionné dans les specs d'origine et le schema Prisma `KycDocument`).
 - **Effort :** ~6h · **Commande :** `ada run feature "Flow KYC investisseur : upload de documents (KycDocument existant en base), statut vérifié/en attente/rejeté, gating de l'accès au deal flow PE selon ce statut"`
 
-### D5. Documents deal (téléchargement)
-- **Effort :** ~3h · **Dépend de :** D2 · **Commande :** `ada run feature "GET /deals/:id/documents + UI de téléchargement dans l'onglet Documents de /pe/[id]" --api-only`
+### D5. Documents deal (téléchargement) — ✅ Déjà satisfaite par D2 (2026-07-04)
+Constat lors du lancement de D5 : `GET /deals/:id` (D2) retourne déjà les documents filtrés `isPublic:true`, et l'onglet Documents de `/pe/[id]` (D2) affiche déjà la liste avec lien "Télécharger" fonctionnel. Un endpoint séparé `GET /deals/:id/documents` aurait été une pure duplication sans valeur ajoutée identifiée (pas de besoin de tracking/signed-URL à date) — aucun code écrit, D5 clôturée par constat plutôt que par du travail redondant.
 
 ---
 
