@@ -8,6 +8,7 @@ import { AuthModule } from './auth/auth.module';
 import { UserThrottlerGuard } from './common/guards/user-throttler.guard';
 import { DealsModule } from './deals/deals.module';
 import { InvestmentsModule } from './investments/investments.module';
+import { KycModule } from './kyc/kyc.module';
 import { ListingsModule } from './listings/listings.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SearchModule } from './search/search.module';
@@ -24,6 +25,7 @@ import { SearchModule } from './search/search.module';
     DealsModule,
     SearchModule,
     InvestmentsModule,
+    KycModule,
     AiModule,
     ToursModule,
   ],

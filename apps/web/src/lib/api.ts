@@ -264,4 +264,34 @@ export const investmentsApi = {
   },
 };
 
+// ── KYC ───────────────────────────────────────────
+
+export type KycStatus = 'NONE' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type KycDocType = 'ID_CARD' | 'PASSPORT' | 'PROOF_ADDR' | 'BANK_STMT';
+export type KycDocStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'EXPIRED';
+
+export interface KycDocument {
+  id: string;
+  type: KycDocType;
+  status: KycDocStatus;
+  fileUrl: string;
+  createdAt?: string;
+}
+
+export interface KycStatusResponse {
+  kycStatus: KycStatus;
+  documents: KycDocument[];
+}
+
+export const kycApi = {
+  getStatus: async (): Promise<KycStatusResponse> => {
+    const { data } = await api.get<KycStatusResponse>('/kyc/status');
+    return data;
+  },
+  submitDocument: async (input: { type: KycDocType; fileUrl: string }): Promise<KycDocument> => {
+    const { data } = await api.post<KycDocument>('/kyc/documents', input);
+    return data;
+  },
+};
+
 export default api;

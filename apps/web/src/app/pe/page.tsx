@@ -5,7 +5,7 @@ import Link from 'next/link';
 import {
   LayoutDashboard, TrendingUp, FileText, Settings,
   ArrowLeft, ChevronDown, ChevronUp, Building2,
-  Calendar, DollarSign, BarChart3, Users, Bell
+  Calendar, DollarSign, BarChart3, Users, Bell, CheckCircle2
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DealCard } from '@/components/deals/DealCard';
@@ -14,10 +14,14 @@ import { cn, formatNumber } from '@/lib/utils';
 import {
   dealsApi,
   investmentsApi,
+  kycApi,
   type PortfolioSummary,
   type PortfolioSnapshotPoint,
   type UpcomingEvent,
   type UpcomingEventType,
+  type KycStatus,
+  type KycDocType,
+  type KycDocument,
 } from '@/lib/api';
 import { DEALS } from '@/lib/data';
 import type { Deal, Investment } from '@/types';
@@ -86,6 +90,27 @@ const EVENT_ICONS: Record<UpcomingEventType, { icon: LucideIcon; color: string }
   OTHER: { icon: Bell, color: 'var(--color-text-tertiary)' },
 };
 
+const KYC_DOC_TYPE_LABEL: Record<KycDocType, string> = {
+  ID_CARD: "Carte d'identité",
+  PASSPORT: 'Passeport',
+  PROOF_ADDR: 'Justificatif de domicile',
+  BANK_STMT: 'Relevé bancaire',
+};
+
+const KYC_STATUS_BADGE: Record<KycStatus, { label: string; variant: 'default' | 'warning' | 'success' | 'danger' }> = {
+  NONE: { label: 'Non vérifié', variant: 'default' },
+  PENDING: { label: 'En cours de vérification', variant: 'warning' },
+  VERIFIED: { label: 'Vérifié', variant: 'success' },
+  REJECTED: { label: 'Rejeté', variant: 'danger' },
+};
+
+const KYC_DOC_STATUS_BADGE: Record<KycDocument['status'], { label: string; variant: 'default' | 'warning' | 'success' | 'danger' }> = {
+  PENDING: { label: 'En attente', variant: 'warning' },
+  APPROVED: { label: 'Approuvé', variant: 'success' },
+  REJECTED: { label: 'Rejeté', variant: 'danger' },
+  EXPIRED: { label: 'Expiré', variant: 'default' },
+};
+
 export default function PEDashboard() {
   const [activeNav, setActiveNav] = useState<NavItem>('overview');
   const [period, setPeriod] = useState<Period>('1A');
@@ -96,10 +121,47 @@ export default function PEDashboard() {
   const [history, setHistory] = useState<PortfolioSnapshotPoint[]>([]);
   const [events, setEvents] = useState<UpcomingEvent[]>([]);
   const [loadingDashboard, setLoadingDashboard] = useState(true);
+  const [kycStatus, setKycStatus] = useState<KycStatus>('NONE');
+  const [kycDocuments, setKycDocuments] = useState<KycDocument[]>([]);
+  const [kycDocType, setKycDocType] = useState<KycDocType>('ID_CARD');
+  const [kycFileUrl, setKycFileUrl] = useState('');
+  const [kycSubmitting, setKycSubmitting] = useState(false);
+  const [kycError, setKycError] = useState('');
 
   useEffect(() => {
     dealsApi.getAll().then(setDeals).catch(() => setDeals(DEALS));
   }, []);
+
+  const refetchKyc = () =>
+    kycApi
+      .getStatus()
+      .then((res) => {
+        setKycStatus(res.kycStatus);
+        setKycDocuments(res.documents);
+      })
+      .catch(() => {
+        setKycStatus('NONE');
+        setKycDocuments([]);
+      });
+
+  useEffect(() => {
+    refetchKyc();
+  }, []);
+
+  const handleKycSubmit = async () => {
+    if (kycFileUrl.trim() === '') return;
+    setKycSubmitting(true);
+    setKycError('');
+    try {
+      await kycApi.submitDocument({ type: kycDocType, fileUrl: kycFileUrl });
+      await refetchKyc();
+      setKycFileUrl('');
+    } catch {
+      setKycError("Une erreur est survenue lors de l'envoi du document.");
+    } finally {
+      setKycSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -588,28 +650,131 @@ export default function PEDashboard() {
 
           {/* Settings placeholder */}
           {activeNav === 'settings' && (
-            <div
-              className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] p-6"
-              style={{ background: 'var(--color-bg-elevated)' }}
-            >
-              <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">Paramètres du compte</h3>
-              <div className="space-y-4">
-                {[
-                  { label: 'Nom complet', value: 'Jonathan Dupont' },
-                  { label: 'Email', value: 'jonathan@overlord.fund' },
-                  { label: 'Profil investisseur', value: 'Qualifié (article L.411-2 CMF)' },
-                  { label: 'Notifications', value: 'Activées' },
-                ].map(({ label, value }) => (
-                  <div key={label} className="flex items-center justify-between py-3 border-b border-[var(--color-border-default)]">
-                    <p className="text-sm text-[var(--color-text-secondary)]">{label}</p>
-                    <p className="text-sm font-medium text-[var(--color-text-primary)]">{value}</p>
+            <>
+              <div
+                className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] p-6"
+                style={{ background: 'var(--color-bg-elevated)' }}
+              >
+                <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">Paramètres du compte</h3>
+                <div className="space-y-4">
+                  {[
+                    { label: 'Nom complet', value: 'Jonathan Dupont' },
+                    { label: 'Email', value: 'jonathan@overlord.fund' },
+                    { label: 'Profil investisseur', value: 'Qualifié (article L.411-2 CMF)' },
+                    { label: 'Notifications', value: 'Activées' },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex items-center justify-between py-3 border-b border-[var(--color-border-default)]">
+                      <p className="text-sm text-[var(--color-text-secondary)]">{label}</p>
+                      <p className="text-sm font-medium text-[var(--color-text-primary)]">{value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-4">
+                  <Btn variant="primary" size="md">Sauvegarder</Btn>
+                </div>
+              </div>
+
+              {/* KYC */}
+              <div
+                className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)] p-6"
+                style={{ background: 'var(--color-bg-elevated)' }}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-[var(--color-text-primary)]">Vérification d&apos;identité (KYC)</h3>
+                  <Badge variant={KYC_STATUS_BADGE[kycStatus].variant} size="sm">
+                    {KYC_STATUS_BADGE[kycStatus].label}
+                  </Badge>
+                </div>
+
+                {/* Documents */}
+                <div className="mb-6">
+                  <p className="text-sm font-medium text-[var(--color-text-primary)] mb-2">Documents soumis</p>
+                  {kycDocuments.length === 0 ? (
+                    <p className="text-sm text-[var(--color-text-tertiary)]">
+                      Aucun document soumis pour l&apos;instant.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {kycDocuments.map((doc) => (
+                        <div
+                          key={doc.id}
+                          className="flex items-center justify-between py-2.5 px-3 rounded-lg border border-[var(--color-border-default)]"
+                        >
+                          <span className="text-sm text-[var(--color-text-secondary)]">
+                            {KYC_DOC_TYPE_LABEL[doc.type]}
+                          </span>
+                          <Badge variant={KYC_DOC_STATUS_BADGE[doc.status].variant} size="sm">
+                            {KYC_DOC_STATUS_BADGE[doc.status].label}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Submission form / verified confirmation */}
+                {kycStatus === 'VERIFIED' ? (
+                  <div className="flex items-center gap-2" style={{ color: 'var(--color-success)' }}>
+                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                    <p className="text-sm font-medium">Votre identité a été vérifiée.</p>
                   </div>
-                ))}
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <select
+                        value={kycDocType}
+                        onChange={(e) => setKycDocType(e.target.value as KycDocType)}
+                        className="w-full px-4 py-2.5 rounded-lg text-sm outline-none transition-all"
+                        style={{
+                          background: 'var(--color-bg-secondary)',
+                          border: '1.5px solid var(--color-border-default)',
+                          color: 'var(--color-text-primary)',
+                          fontFamily: 'var(--font-sans)',
+                        }}
+                      >
+                        <option value="ID_CARD">Carte d&apos;identité</option>
+                        <option value="PASSPORT">Passeport</option>
+                        <option value="PROOF_ADDR">Justificatif de domicile</option>
+                        <option value="BANK_STMT">Relevé bancaire</option>
+                      </select>
+                      <input
+                        type="text"
+                        value={kycFileUrl}
+                        onChange={(e) => setKycFileUrl(e.target.value)}
+                        placeholder="https://... (URL du document)"
+                        className="w-full px-4 py-2.5 rounded-lg text-sm outline-none transition-all"
+                        style={{
+                          background: 'var(--color-bg-secondary)',
+                          border: '1.5px solid var(--color-border-default)',
+                          color: 'var(--color-text-primary)',
+                          fontFamily: 'var(--font-sans)',
+                        }}
+                        onFocus={(e) => (e.target.style.borderColor = 'var(--color-accent-primary)')}
+                        onBlur={(e) => (e.target.style.borderColor = 'var(--color-border-default)')}
+                      />
+                    </div>
+
+                    {kycError && (
+                      <p
+                        className="text-sm px-3 py-2 rounded-lg"
+                        style={{ background: 'rgba(139,31,31,0.08)', color: 'var(--color-danger)' }}
+                      >
+                        {kycError}
+                      </p>
+                    )}
+
+                    <Btn
+                      variant="primary"
+                      size="md"
+                      disabled={kycFileUrl.trim() === '' || kycSubmitting}
+                      onClick={handleKycSubmit}
+                    >
+                      Soumettre le document
+                    </Btn>
+                  </div>
+                )}
               </div>
-              <div className="mt-4">
-                <Btn variant="primary" size="md">Sauvegarder</Btn>
-              </div>
-            </div>
+            </>
           )}
         </div>
       </main>

@@ -251,5 +251,7 @@ Mis à jour le 2026-07-03 après audit du code réel + correction cartes (Mapbox
 | Peupler le breakdown score IA (locationScore/valuationScore/promoterScore/marketRiskScore) | ⚪️ Backlog | Colonnes ajoutées en D2, jamais peuplées (ni seed ni DTO création deal) — la section breakdown de `/pe/[id]` est dormante tant que ces données n'existent pas |
 | D3 — Modal souscription "Investir" | ✅ Fait | Voir `docs/features/d3-investment-subscription.md` — correctif overfunding critique inclus |
 | Idempotence serveur sur POST /investments | ⚪️ Backlog | Pas de header Idempotency-Key — un retry réseau peut créer un double engagement. À traiter avant intégration paiement réelle |
-| D4 — Flow KYC investisseur | ⬜ À faire | |
+| D4 — Flow KYC investisseur | ✅ Fait | Voir `docs/features/d4-kyc-flow.md` — correctif REJECTED-vs-PENDING inclus |
+| Traçabilité admin sur review KYC (`reviewedBy`) | ⚪️ Backlog | `KycDocument.reviewedAt` existe mais pas l'admin qui a statué — à ajouter avant mise en prod réelle (conformité AML/LCB-FT) |
+| Upload fichier KYC réel (Supabase Storage) | ⚪️ Backlog | `fileUrl` est aujourd'hui une URL fournie telle quelle par le client, pas de pipeline d'upload |
 | D5 — Documents deal | ✅ Déjà satisfaite par D2 | Aucun code nécessaire — voir `IMPLEMENTATION_STRATEGY.md` |

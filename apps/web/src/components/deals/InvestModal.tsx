@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { X, Loader2, CheckCircle2, Ticket } from 'lucide-react';
 import { Badge, Btn } from '@/components/ui';
 import { formatNumber } from '@/lib/utils';
@@ -19,21 +20,26 @@ interface InvestModalProps {
   onSuccess?: () => void;
 }
 
-/** Traduit une erreur API en message clair et différencié selon le status HTTP. */
-function errorMessage(err: unknown): string {
+type InvestError = { kind: 'kyc' } | { kind: 'generic'; message: string };
+
+/** Traduit une erreur API en erreur typée, différenciée selon le status HTTP (et KYC vs rôle pour le 403). */
+function classifyError(err: unknown): InvestError {
   if (err instanceof ApiError) {
+    if (err.status === 403 && /kyc|vérif|verif/i.test(err.message)) {
+      return { kind: 'kyc' };
+    }
     switch (err.status) {
       case 403:
-        return "Votre compte n'est pas habilité à investir (rôle investisseur requis).";
+        return { kind: 'generic', message: "Votre compte n'est pas habilité à investir (rôle investisseur requis)." };
       case 400:
-        return `Montant insuffisant : le ticket minimum est de ${formatNumber(MIN_TICKET)} €.`;
+        return { kind: 'generic', message: `Montant insuffisant : le ticket minimum est de ${formatNumber(MIN_TICKET)} €.` };
       case 409:
-        return "Ce deal n'est plus ouvert à la souscription.";
+        return { kind: 'generic', message: "Ce deal n'est plus ouvert à la souscription." };
       default:
-        return err.message || "Une erreur est survenue lors de l'investissement.";
+        return { kind: 'generic', message: err.message || "Une erreur est survenue lors de l'investissement." };
     }
   }
-  return "Une erreur est survenue lors de l'investissement.";
+  return { kind: 'generic', message: "Une erreur est survenue lors de l'investissement." };
 }
 
 export function InvestModal({
@@ -48,14 +54,14 @@ export function InvestModal({
   const initialAmount = Math.max(minTicket ?? MIN_TICKET, MIN_TICKET);
   const [amount, setAmount] = useState<number>(initialAmount);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<InvestError | null>(null);
   const [success, setSuccess] = useState(false);
 
   // Réinitialise l'état à chaque ouverture.
   useEffect(() => {
     if (open) {
       setAmount(Math.max(minTicket ?? MIN_TICKET, MIN_TICKET));
-      setError('');
+      setError(null);
       setSuccess(false);
       setLoading(false);
     }
@@ -87,13 +93,13 @@ export function InvestModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSubmit) return;
-    setError('');
+    setError(null);
     setLoading(true);
     try {
       await investmentsApi.create({ dealId, amount });
       setSuccess(true);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(classifyError(err));
     } finally {
       setLoading(false);
     }
@@ -201,13 +207,32 @@ export function InvestModal({
               </div>
             )}
 
-            {error && (
+            {error && error.kind === 'generic' && (
               <p
                 className="text-sm px-3 py-2 rounded-lg"
                 style={{ background: 'rgba(139,31,31,0.08)', color: 'var(--color-danger)' }}
               >
-                {error}
+                {error.message}
               </p>
+            )}
+
+            {error && error.kind === 'kyc' && (
+              <div
+                className="text-sm px-3 py-2 rounded-lg space-y-1.5"
+                style={{ background: 'rgba(139,31,31,0.08)', color: 'var(--color-danger)' }}
+              >
+                <p>
+                  Votre vérification d&apos;identité (KYC) n&apos;est pas encore validée. Vous devez la
+                  compléter avant d&apos;investir.
+                </p>
+                <Link
+                  href="/pe"
+                  className="text-sm font-medium underline"
+                  style={{ color: 'var(--color-accent-primary)' }}
+                >
+                  Aller à Paramètres &gt; Vérification d&apos;identité
+                </Link>
+              </div>
             )}
 
             <Btn variant="primary" size="md" fullWidth disabled={!canSubmit}>

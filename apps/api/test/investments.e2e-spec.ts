@@ -3,7 +3,7 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
-import { Prisma, DealType, DealStatus, UserRole } from '@prisma/client';
+import { Prisma, DealType, DealStatus, UserRole, KycStatus } from '@prisma/client';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
@@ -51,6 +51,43 @@ import { JwtService } from '@nestjs/jwt';
  * à implémenter mais un comportement à couvrir en non-régression — aucun
  * fichier e2e existant ne teste spécifiquement POST /investments avec un
  * dealId absent, donc pas de doublon.
+ *
+ * ------------------------------------------------------------------------------
+ * AJOUT — Gating KYC sur POST /investments (RED attendu, TDD flow KYC)
+ * ------------------------------------------------------------------------------
+ * `InvestmentsService.create` (src/investments/investments.service.ts) ne
+ * vérifie aujourd'hui PAS `User.kycStatus` avant de créer un investissement.
+ * Une fois le module `src/kyc/*` et le check implémentés, un `PE_INVESTOR`
+ * dont `kycStatus !== VERIFIED` (NONE, PENDING ou REJECTED) doit être bloqué.
+ *
+ * Code HTTP retenu : 403 Forbidden (`ForbiddenException`, message explicite
+ * du type "KYC verification required"). Justification : le pattern déjà en
+ * place sur ce même endpoint utilise 403 pour un rôle insuffisant
+ * (`RolesGuard` + `@Roles(UserRole.PE_INVESTOR)`, voir describe "2. Rôle
+ * requis" ci-dessous) — le KYC est du même ordre : un attribut d'ÉTAT DE
+ * L'UTILISATEUR qui conditionne une autorisation métier, pas un conflit sur
+ * l'état de la ressource `Deal` ciblée (ce qui justifie le 409 déjà utilisé
+ * pour deal.status/deal.minTicket/capacité restante, voir describes
+ * "4", "7", "8" ci-dessous). Mélanger les deux sémantiques sous 409 rendrait
+ * le code plus difficile à distinguer côté client (état de la ressource vs.
+ * état de l'acteur). 403 est donc cohérent et distinct.
+ *
+ * Cas REJECTED : déduit de la règle métier (VERIFIED requiert un document
+ * d'identité APPROVED + un PROOF_ADDR APPROVED) — un utilisateur REJECTED
+ * n'a par définition pas cette combinaison validée, il doit donc être
+ * bloqué au même titre que NONE/PENDING. Aucune distinction de message n'est
+ * imposée ici entre ces trois états côté test (le corps de la réponse n'est
+ * pas vérifié dans le détail, seul le code 403 est assert).
+ *
+ * Régression D3 : les tests existants du describe "6. Cas nominal" créent
+ * `testInvestor` SANS jamais positionner `kycStatus` (le champ n'existait pas
+ * au moment de leur écriture). Une fois le guard KYC implémenté, ces tests
+ * D3 régresseraient (401/403 au lieu de 201) si `investorToken` reste
+ * `kycStatus: NONE` par défaut. Le seed de `testInvestor` est donc mis à jour
+ * ci-dessous pour positionner explicitement `kycStatus: KycStatus.VERIFIED`
+ * — ce qui garantit la non-régression des tests D3 (describes 3, 6, 7, 8)
+ * une fois le guard en place, tout en gardant leur intention initiale
+ * (valider les règles métier PE hors-KYC) inchangée.
  */
 
 jest.setTimeout(30_000);
@@ -135,16 +172,21 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
     });
     promoterId = promoter.id;
 
-    // Investisseur PE_INVESTOR valide
+    // Investisseur PE_INVESTOR valide.
+    // kycStatus: VERIFIED positionné explicitement pour garantir la
+    // non-régression des tests D3 (describes 3, 6, 7, 8) une fois le
+    // gating KYC implémenté sur POST /investments — voir commentaire de
+    // fichier ci-dessus ("AJOUT — Gating KYC").
     const investorPasswordHash = await bcrypt.hash(testInvestor.password, 12);
     const investor = await prisma.user.upsert({
       where: { email: testInvestor.email },
-      update: { role: UserRole.PE_INVESTOR },
+      update: { role: UserRole.PE_INVESTOR, kycStatus: KycStatus.VERIFIED },
       create: {
         email: testInvestor.email,
         passwordHash: investorPasswordHash,
         fullName: testInvestor.fullName,
         role: UserRole.PE_INVESTOR,
+        kycStatus: KycStatus.VERIFIED,
       },
     });
     investorId = investor.id;
@@ -391,6 +433,148 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
       expect(investmentInDb?.investorId).not.toBe(otherInvestorId);
       expect(investmentInDb?.dealId).toBe(openDealId);
       expect(Number(investmentInDb?.amount)).toBe(15_000);
+    });
+  });
+
+  describe('9. KYC gating — PE_INVESTOR doit avoir kycStatus VERIFIED pour souscrire', () => {
+    // Utilisateurs dédiés à ce describe (isolés des utilisateurs D1-D8
+    // ci-dessus) pour ne jamais interférer avec leur cycle de vie/cleanup.
+    const kycNoneInvestor = {
+      email: 'investments-kyc-none@immovision.io',
+      fullName: 'Investments Kyc None',
+    };
+    const kycPendingInvestor = {
+      email: 'investments-kyc-pending@immovision.io',
+      fullName: 'Investments Kyc Pending',
+    };
+    const kycRejectedInvestor = {
+      email: 'investments-kyc-rejected@immovision.io',
+      fullName: 'Investments Kyc Rejected',
+    };
+    const kycVerifiedInvestor = {
+      email: 'investments-kyc-verified@immovision.io',
+      fullName: 'Investments Kyc Verified',
+    };
+
+    let kycNoneId: string;
+    let kycPendingId: string;
+    let kycRejectedId: string;
+    let kycVerifiedId: string;
+
+    let kycNoneToken: string;
+    let kycPendingToken: string;
+    let kycRejectedToken: string;
+    let kycVerifiedToken: string;
+
+    beforeAll(async () => {
+      const passwordHash = await bcrypt.hash('Password123!', 12);
+
+      const noneUser = await prisma.user.upsert({
+        where: { email: kycNoneInvestor.email },
+        update: { role: UserRole.PE_INVESTOR, kycStatus: KycStatus.NONE },
+        create: {
+          email: kycNoneInvestor.email,
+          passwordHash,
+          fullName: kycNoneInvestor.fullName,
+          role: UserRole.PE_INVESTOR,
+          kycStatus: KycStatus.NONE,
+        },
+      });
+      kycNoneId = noneUser.id;
+      kycNoneToken = jwt.sign({ sub: noneUser.id, email: noneUser.email });
+
+      const pendingUser = await prisma.user.upsert({
+        where: { email: kycPendingInvestor.email },
+        update: { role: UserRole.PE_INVESTOR, kycStatus: KycStatus.PENDING },
+        create: {
+          email: kycPendingInvestor.email,
+          passwordHash,
+          fullName: kycPendingInvestor.fullName,
+          role: UserRole.PE_INVESTOR,
+          kycStatus: KycStatus.PENDING,
+        },
+      });
+      kycPendingId = pendingUser.id;
+      kycPendingToken = jwt.sign({ sub: pendingUser.id, email: pendingUser.email });
+
+      // REJECTED : déduit de la règle métier (VERIFIED requiert un document
+      // d'identité + PROOF_ADDR tous deux APPROVED) — un utilisateur REJECTED
+      // ne remplit par définition pas cette condition, donc bloqué comme
+      // NONE/PENDING (voir commentaire de fichier "AJOUT — Gating KYC").
+      const rejectedUser = await prisma.user.upsert({
+        where: { email: kycRejectedInvestor.email },
+        update: { role: UserRole.PE_INVESTOR, kycStatus: KycStatus.REJECTED },
+        create: {
+          email: kycRejectedInvestor.email,
+          passwordHash,
+          fullName: kycRejectedInvestor.fullName,
+          role: UserRole.PE_INVESTOR,
+          kycStatus: KycStatus.REJECTED,
+        },
+      });
+      kycRejectedId = rejectedUser.id;
+      kycRejectedToken = jwt.sign({ sub: rejectedUser.id, email: rejectedUser.email });
+
+      const verifiedUser = await prisma.user.upsert({
+        where: { email: kycVerifiedInvestor.email },
+        update: { role: UserRole.PE_INVESTOR, kycStatus: KycStatus.VERIFIED },
+        create: {
+          email: kycVerifiedInvestor.email,
+          passwordHash,
+          fullName: kycVerifiedInvestor.fullName,
+          role: UserRole.PE_INVESTOR,
+          kycStatus: KycStatus.VERIFIED,
+        },
+      });
+      kycVerifiedId = verifiedUser.id;
+      kycVerifiedToken = jwt.sign({ sub: verifiedUser.id, email: verifiedUser.email });
+    });
+
+    afterAll(async () => {
+      const kycTestUserIds = [kycNoneId, kycPendingId, kycRejectedId, kycVerifiedId];
+      await prisma.investment
+        .deleteMany({ where: { investorId: { in: kycTestUserIds } } })
+        .catch(() => undefined);
+      await prisma.user.deleteMany({ where: { id: { in: kycTestUserIds } } }).catch(() => undefined);
+    });
+
+    it('retourne 403 Forbidden si kycStatus=NONE, même avec deal OPEN et montant valide', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/investments')
+        .set('Authorization', `Bearer ${kycNoneToken}`)
+        .send({ dealId: openDealId, amount: 15_000 });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('retourne 403 Forbidden si kycStatus=PENDING, même avec deal OPEN et montant valide', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/investments')
+        .set('Authorization', `Bearer ${kycPendingToken}`)
+        .send({ dealId: openDealId, amount: 15_000 });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('retourne 403 Forbidden si kycStatus=REJECTED, même avec deal OPEN et montant valide', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/investments')
+        .set('Authorization', `Bearer ${kycRejectedToken}`)
+        .send({ dealId: openDealId, amount: 15_000 });
+
+      expect(res.status).toBe(403);
+    });
+
+    it('autorise la souscription (201) si kycStatus=VERIFIED — cf. tests D3 (describe "6. Cas nominal") pour la non-régression complète', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/investments')
+        .set('Authorization', `Bearer ${kycVerifiedToken}`)
+        .send({ dealId: openDealId, amount: 15_000 });
+
+      expect(res.status).toBe(201);
+
+      const createdId = (res.body as { id?: string }).id;
+      if (createdId) createdInvestmentIds.push(createdId);
     });
   });
 });
