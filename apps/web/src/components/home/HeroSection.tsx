@@ -5,6 +5,14 @@ import { useRouter } from 'next/navigation';
 import { Search, ChevronLeft, ChevronRight, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Btn } from '@/components/ui';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { useNlpParse } from '@/hooks/useNlpParse';
+import { DetectedFilterChips } from '@/components/search/DetectedFilterChips';
+import { omitFilter, stringifyParsed, type FilterChipKey } from '@/lib/nlp-search';
+import { useAppStore } from '@/store/app.store';
+
+// How far the hero background drifts relative to scroll (0 = fixed, 1 = normal).
+const PARALLAX_FACTOR = 0.3;
 
 const SLIDES = [
   {
@@ -37,7 +45,11 @@ export function HeroSection() {
   const [query, setQuery] = useState('');
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   const [visible, setVisible] = useState(false);
+  const [parallaxY, setParallaxY] = useState(0);
+  const reducedMotion = usePrefersReducedMotion();
   const router = useRouter();
+  const setSearchFilters = useAppStore((s) => s.setSearchFilters);
+  const { parsed } = useNlpParse(query);
 
   useEffect(() => {
     const t = setTimeout(() => setVisible(true), 100);
@@ -59,36 +71,77 @@ export function HeroSection() {
     return () => clearInterval(id);
   }, []);
 
+  // Scroll parallax on the background layer (rAF-throttled). Skipped entirely
+  // when the user prefers reduced motion.
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        setParallaxY(window.scrollY * PARALLAX_FACTOR);
+        frame = 0;
+      });
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [reducedMotion]);
+
   const handleSearch = useCallback(() => {
-    const params = new URLSearchParams();
-    if (query) params.set('q', query);
-    if (activeTab === 'louer') params.set('type', 'Location');
     if (activeTab === 'pe') {
       router.push('/pe');
       return;
     }
-    router.push(`/search?${params.toString()}`);
-  }, [query, activeTab, router]);
+    // Inject the query into the store so `/search` picks it up (the search page
+    // reads `searchFilters` from the store, not the URL).
+    setSearchFilters({
+      query,
+      transactionType: activeTab === 'louer' ? 'Location' : 'all',
+    });
+    router.push('/search');
+  }, [query, activeTab, router, setSearchFilters]);
+
+  const handleRemoveFilter = useCallback(
+    (key: FilterChipKey, value?: string) => {
+      if (!parsed) return;
+      setQuery(stringifyParsed(omitFilter(parsed, key, value)));
+    },
+    [parsed]
+  );
 
   return (
     <section className="relative h-screen min-h-[600px] overflow-hidden">
-      {/* Background slides */}
-      {SLIDES.map((s, i) => (
-        <div
-          key={i}
-          className="absolute inset-0 transition-opacity duration-1000"
-          style={{
-            opacity: i === slide ? 1 : 0,
-            backgroundImage: `url(${s.url})`,
-            backgroundSize: 'cover',
-            backgroundPosition: 'center',
-            transform: i === slide ? 'scale(1.04)' : 'scale(1)',
-            transition: i === slide
-              ? 'opacity 1s ease, transform 7s ease-out'
-              : 'opacity 1s ease',
-          }}
-        />
-      ))}
+      {/* Background slides (wrapped in a parallax layer that drifts on scroll) */}
+      <div
+        data-testid="hero-parallax"
+        className="absolute inset-0 will-change-transform"
+        style={{
+          // Extra scale gives the layer room to drift without exposing edges.
+          // parallaxY stays 0 under prefers-reduced-motion, so it renders static.
+          transform: `translate3d(0, ${parallaxY}px, 0) scale(1.08)`,
+        }}
+      >
+        {SLIDES.map((s, i) => (
+          <div
+            key={i}
+            className="absolute inset-0 transition-opacity duration-1000"
+            style={{
+              opacity: i === slide ? 1 : 0,
+              backgroundImage: `url(${s.url})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              transform: i === slide ? 'scale(1.04)' : 'scale(1)',
+              transition: i === slide
+                ? 'opacity 1s ease, transform 7s ease-out'
+                : 'opacity 1s ease',
+            }}
+          />
+        ))}
+      </div>
 
       {/* Gradient overlay */}
       <div className="hero-gradient absolute inset-0" />
@@ -161,7 +214,7 @@ export function HeroSection() {
             transition: 'opacity 0.7s 0.2s ease, transform 0.7s 0.2s ease',
           }}
         >
-          L'IA analyse 48 000 annonces pour trouver le bien parfait selon vos critères de vie
+          L’IA analyse 48 000 annonces pour trouver le bien parfait selon vos critères de vie
         </p>
 
         {/* Tabs */}
@@ -216,6 +269,14 @@ export function HeroSection() {
               </Btn>
             </div>
           </div>
+
+          {/* Detected NLP filter chips (B2) — appear as the user types */}
+          <DetectedFilterChips
+            parsed={parsed}
+            onRemove={handleRemoveFilter}
+            onDark
+            className="justify-center mt-3"
+          />
 
           {/* Quick chips */}
           <div className="flex flex-wrap gap-2 justify-center mt-3">

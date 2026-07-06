@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ChatDto } from './dto/chat.dto';
 import { SuggestHotspotsDto, SuggestFloorPlanDto } from './dto/suggest.dto';
 
@@ -43,7 +47,8 @@ export interface FloorPlanRoom {
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private readonly ollamaUrl = process.env.OLLAMA_URL ?? 'http://localhost:11434';
+  private readonly ollamaUrl =
+    process.env.OLLAMA_URL ?? 'http://localhost:11434';
   private readonly model = process.env.OLLAMA_MODEL ?? 'qwen2:latest';
 
   async chat(dto: ChatDto): Promise<{ response: string; navigateTo?: string }> {
@@ -134,7 +139,9 @@ Répartis les hotspots de façon homogène dans l'espace 360°.`;
       const parsed = this.extractJsonArray<SuggestedHotspot>(text);
       if (parsed) return parsed;
 
-      this.logger.warn('suggestHotspots: no valid JSON array found in Ollama response');
+      this.logger.warn(
+        'suggestHotspots: no valid JSON array found in Ollama response',
+      );
       return [];
     } catch (err) {
       this.logger.warn(`suggestHotspots error: ${(err as Error).message}`);
@@ -148,7 +155,9 @@ Répartis les hotspots de façon homogène dans l'espace 360°.`;
       .map((r) => `- ${r.name} (${r.surfaceM2} m²)`)
       .join('\n');
     const styleNote = dto.style ? `Style architectural : ${dto.style}.` : '';
-    const descNote = dto.listingDescription ? `Description : ${dto.listingDescription}.` : '';
+    const descNote = dto.listingDescription
+      ? `Description : ${dto.listingDescription}.`
+      : '';
 
     const prompt = `Tu es un architecte expert en plans de logements.
 Bien immobilier : "${dto.listingTitle}". Nombre d'étages : ${floors}.
@@ -194,7 +203,9 @@ Règles :
       const parsed = this.extractJsonArray<FloorPlanRoom>(text);
       if (parsed && parsed.length > 0) return parsed;
 
-      this.logger.warn('suggestFloorPlan: no valid JSON array found, returning defaults');
+      this.logger.warn(
+        'suggestFloorPlan: no valid JSON array found, returning defaults',
+      );
     } catch (err) {
       this.logger.warn(`suggestFloorPlan error: ${(err as Error).message}`);
     }
@@ -215,13 +226,16 @@ Règles :
       if (text[i] === '[') depth++;
       else if (text[i] === ']') {
         depth--;
-        if (depth === 0) { end = i; break; }
+        if (depth === 0) {
+          end = i;
+          break;
+        }
       }
     }
     if (end === -1) return null;
     try {
       const slice = text.slice(start, end + 1);
-      const parsed = JSON.parse(slice);
+      const parsed: unknown = JSON.parse(slice);
       if (Array.isArray(parsed)) return parsed as T[];
     } catch {
       // fall through
@@ -254,11 +268,11 @@ Règles :
 
   private extractNavigation(message: string): string | undefined {
     const nav: Record<string, string[]> = {
-      salon:    ['salon', 'séjour', 'réception', 'living'],
-      cuisine:  ['cuisine', 'gaggenau', 'marbre', 'cuisinier'],
-      suite:    ['suite', 'chambre', 'dressing', 'salle de bain'],
+      salon: ['salon', 'séjour', 'réception', 'living'],
+      cuisine: ['cuisine', 'gaggenau', 'marbre', 'cuisinier'],
+      suite: ['suite', 'chambre', 'dressing', 'salle de bain'],
       terrasse: ['terrasse', 'extérieur', 'outdoor', 'balcon', 'eiffel', 'vue'],
-      lobby:    ['hall', 'entrée', 'accès', 'parking'],
+      lobby: ['hall', 'entrée', 'accès', 'parking'],
     };
     const lower = message.toLowerCase();
     for (const [room, keywords] of Object.entries(nav)) {

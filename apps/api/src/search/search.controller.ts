@@ -20,4 +20,15 @@ export class SearchController {
   search(@Query() query: SearchQueryDto) {
     return this.searchService.search(query.q ?? '');
   }
+
+  @Get('parse')
+  @ApiOperation({
+    summary:
+      'Parse une requête libre en filtres structurés (B2) sans exécuter la ' +
+      'recherche — utile pour afficher les chips de filtres côté frontend',
+  })
+  @ApiQuery({ name: 'q', required: false, description: 'Requête à parser' })
+  parse(@Query() query: SearchQueryDto) {
+    return this.searchService.parseQuery(query.q ?? '');
+  }
 }

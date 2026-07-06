@@ -13,6 +13,11 @@ import {
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { ListingCard } from '@/components/listings/ListingCard';
+import { PhotoLightbox } from '@/components/listings/PhotoLightbox';
+import { InlineOfferForm } from '@/components/listings/InlineOfferForm';
+import { AgentCard } from '@/components/listings/AgentCard';
+import { FairValueWidget } from '@/components/listings/FairValueWidget';
+import { AIMarketAnalysis } from '@/components/listings/AIMarketAnalysis';
 import { Badge, Btn } from '@/components/ui';
 import { cn, formatPrice, formatPriceM2, DPE_COLORS, scoreColor } from '@/lib/utils';
 import { useAppStore } from '@/store/app.store';
@@ -110,6 +115,7 @@ export default function ListingDetailPage({ params }: PageProps) {
   }, [id]);
 
   const [photoIdx, setPhotoIdx] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
   const [poiTab, setPoiTab] = useState<POICategory>('Écoles');
   const { toggleFavorite, isFavorite } = useAppStore();
@@ -294,9 +300,10 @@ export default function ListingDetailPage({ params }: PageProps) {
               {images.slice(0, 5).map((img, i) => (
                 <button
                   key={i}
-                  onClick={() => setPhotoIdx(i)}
+                  onClick={() => { setPhotoIdx(i); setLightboxOpen(true); }}
+                  aria-label={`Ouvrir la photo ${i + 1} en plein écran`}
                   className={cn(
-                    'w-12 h-12 rounded-lg bg-cover bg-center border-2 transition-all',
+                    'w-12 h-12 rounded-lg bg-cover bg-center border-2 transition-all cursor-pointer',
                     i === photoIdx
                       ? 'border-white scale-105'
                       : 'border-white/40 opacity-70 hover:opacity-100'
@@ -305,12 +312,25 @@ export default function ListingDetailPage({ params }: PageProps) {
                 />
               ))}
             </div>
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur-sm text-white text-sm">
+            <button
+              onClick={() => setLightboxOpen(true)}
+              aria-label="Voir toutes les photos en plein écran"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-black/50 backdrop-blur-sm text-white text-sm hover:bg-black/70 transition-colors cursor-pointer"
+            >
               <Camera className="w-4 h-4" />
               {photoIdx + 1}/{images.length}
-            </div>
+            </button>
           </div>
         </div>
+
+        {/* Full-screen photo lightbox (ROADMAP #6 / Epic B1) */}
+        <PhotoLightbox
+          images={images}
+          index={photoIdx}
+          open={lightboxOpen}
+          onClose={() => setLightboxOpen(false)}
+          onIndexChange={setPhotoIdx}
+        />
 
         {/* Main content */}
         <div className="max-w-7xl mx-auto px-4 py-8">
@@ -387,10 +407,16 @@ export default function ListingDetailPage({ params }: PageProps) {
                 </button>
               </div>
 
+              {/* Analyse de marché IA (Epic B5 frontend) */}
+              <AIMarketAnalysis
+                listingId={listing.id}
+                transactionType={listing.type === 'Location' ? 'RENT' : 'SALE'}
+              />
+
               {/* POI Tabs */}
               <div className="mb-8">
                 <h2 className="text-lg font-semibold text-[var(--color-text-primary)] mb-4">
-                  Points d'intérêt
+                  Points d’intérêt
                 </h2>
                 <div className="flex gap-2 mb-4">
                   {(Object.keys(POI_DATA) as POICategory[]).map((tab) => {
@@ -480,10 +506,24 @@ export default function ListingDetailPage({ params }: PageProps) {
                     </div>
                   )}
 
+                  {/* Estimation IA — widget fair value (Epic B6) */}
+                  <FairValueWidget
+                    listingId={listing.id}
+                    transactionType={listing.type === 'Location' ? 'RENT' : 'SALE'}
+                  />
+
                   {/* Contact */}
                   <div className="space-y-2 mb-4">
+                    {/* Offre inline (Epic B7) — uniquement pour les ventes */}
+                    {listing.type === 'Vente' && (
+                      <InlineOfferForm
+                        listingId={listing.id}
+                        price={listing.price}
+                        listingTitle={listing.title}
+                      />
+                    )}
                     <Btn variant="primary" size="lg" fullWidth>
-                      Contacter l'agent
+                      Contacter l’agent
                     </Btn>
                     <a
                       href={`${process.env.NEXT_PUBLIC_TOUR360_URL ?? 'http://localhost:3002'}/tour/${listing.id}`}
@@ -501,16 +541,8 @@ export default function ListingDetailPage({ params }: PageProps) {
                     </a>
                   </div>
 
-                  {/* Agent info */}
-                  <div className="flex items-center gap-3 pt-4 border-t border-[var(--color-border-default)]">
-                    <div className="w-10 h-10 rounded-full bg-[var(--color-accent-primary)] flex items-center justify-center">
-                      <span className="text-white text-sm font-semibold">MA</span>
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--color-text-primary)]">Marie Aubert</p>
-                      <p className="text-xs text-[var(--color-text-tertiary)]">Agent certifié ImmoVision</p>
-                    </div>
-                  </div>
+                  {/* Agent info — card enrichie (Epic B8) */}
+                  <AgentCard agent={listing.agent} />
                 </div>
               </div>
             </div>
