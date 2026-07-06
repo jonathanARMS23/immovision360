@@ -29,7 +29,9 @@ export class ToursService {
    * The internal editor (apps/360/src/app/editor/[listingId]) must
    * keep using getTourByListingId above, which is status-agnostic.
    */
-  async getPublishedTourByListingId(listingId: string): Promise<TourResponseDto> {
+  async getPublishedTourByListingId(
+    listingId: string,
+  ): Promise<TourResponseDto> {
     return this.buildTourResponse(listingId, { requirePublished: true });
   }
 
@@ -49,7 +51,8 @@ export class ToursService {
       },
     });
 
-    if (!tour) throw new NotFoundException(`Tour not found for listing ${listingId}`);
+    if (!tour)
+      throw new NotFoundException(`Tour not found for listing ${listingId}`);
 
     if (options?.requirePublished && tour.status !== 'PUBLISHED') {
       throw new NotFoundException(`Tour not found for listing ${listingId}`);
@@ -76,28 +79,30 @@ export class ToursService {
     const rooms: RoomResponseDto[] = tour.rooms.map((room) => ({
       id: room.id,
       name: room.name,
-      type: room.type as RoomResponseDto['type'],
+      type: room.type,
       surfaceM2: room.surfaceM2 ? Number(room.surfaceM2) : null,
       orderIndex: room.orderIndex,
       panoramaUrl: room.panoramaUrl,
       thumbnailUrl: room.thumbnailUrl,
       description: room.description,
-      hotspots: room.hotspots.map((hs): HotspotResponseDto => ({
-        id: hs.id,
-        type: hs.type as HotspotResponseDto['type'],
-        position: hs.position as unknown as HotspotPosition,
-        title: hs.title,
-        content: hs.content,
-        mediaUrl: hs.mediaUrl,
-        linkedRoomId: hs.linkedRoomId,
-      })),
+      hotspots: room.hotspots.map(
+        (hs): HotspotResponseDto => ({
+          id: hs.id,
+          type: hs.type,
+          position: hs.position as unknown as HotspotPosition,
+          title: hs.title,
+          content: hs.content,
+          mediaUrl: hs.mediaUrl,
+          linkedRoomId: hs.linkedRoomId,
+        }),
+      ),
     }));
 
     return {
       id: tour.id,
       title: tour.title,
-      type: tour.type as TourResponseDto['type'],
-      status: tour.status as TourResponseDto['status'],
+      type: tour.type,
+      status: tour.status,
       listing: {
         id: listing.id,
         title: listing.title,
@@ -119,14 +124,19 @@ export class ToursService {
     dto: CreateSessionDto,
     userId?: string,
   ): Promise<SessionResponseDto> {
-    const tour = await this.prisma.virtualTour.findUnique({ where: { id: tourId } });
+    const tour = await this.prisma.virtualTour.findUnique({
+      where: { id: tourId },
+    });
     if (!tour) throw new NotFoundException(`Tour ${tourId} not found`);
 
     const session = await this.prisma.tourSession.create({
       data: {
         tourId,
         userId: userId ?? null,
-        visitorProfile: (dto.visitorProfile ?? {}) as unknown as Record<string, never>,
+        visitorProfile: (dto.visitorProfile ?? {}) as unknown as Record<
+          string,
+          never
+        >,
         roomsVisited: [],
       },
     });
@@ -140,10 +150,15 @@ export class ToursService {
   }
 
   async createHotspot(dto: CreateHotspotDto) {
-    const room = await this.prisma.room.findUnique({ where: { id: dto.roomId } });
+    const room = await this.prisma.room.findUnique({
+      where: { id: dto.roomId },
+    });
     if (!room) throw new NotFoundException(`Room ${dto.roomId} not found`);
 
-    const position: Prisma.InputJsonValue = { lon: dto.position.lon, lat: dto.position.lat };
+    const position: Prisma.InputJsonValue = {
+      lon: dto.position.lon,
+      lat: dto.position.lat,
+    };
 
     return this.prisma.hotspot.create({
       data: {
@@ -195,7 +210,9 @@ export class ToursService {
   }
 
   async getRoomsByTour(tourId: string) {
-    const tour = await this.prisma.virtualTour.findUnique({ where: { id: tourId } });
+    const tour = await this.prisma.virtualTour.findUnique({
+      where: { id: tourId },
+    });
     if (!tour) throw new NotFoundException(`Tour ${tourId} not found`);
 
     return this.prisma.room.findMany({

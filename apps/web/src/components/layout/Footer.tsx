@@ -86,7 +86,7 @@ export function Footer() {
             © {new Date().getFullYear()} ImmoVision SAS. Tous droits réservés.
           </p>
           <p className="text-xs text-[var(--color-text-tertiary)]">
-            Propulsé par l'IA · Fait avec soin en France
+            Propulsé par l’IA · Fait avec soin en France
           </p>
         </div>
       </div>

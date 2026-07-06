@@ -48,7 +48,13 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -104,7 +110,9 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
       expect(res.status).not.toBe(400);
       if (res.status === 400) {
         // Si 400, le message ne doit pas mentionner "promoterId" ou "UUID"
-        expect((res.body.message || '').toLowerCase()).not.toContain('promoterid');
+        expect((res.body.message || '').toLowerCase()).not.toContain(
+          'promoterid',
+        );
         expect((res.body.message || '').toLowerCase()).not.toContain('uuid');
       }
     });
@@ -139,11 +147,14 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
         .send(payload);
 
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body).toLowerCase()).toMatch(/promoterid|required/i);
+      expect(JSON.stringify(res.body).toLowerCase()).toMatch(
+        /promoterid|required/i,
+      );
     });
 
     it('rejette un payload avec l\'ancien champ "promoteur" (ne doit plus être accepté)', async () => {
-      const { promoterId, ...payloadWithoutPromoterId } = createDealPayload(validUUID);
+      const { promoterId, ...payloadWithoutPromoterId } =
+        createDealPayload(validUUID);
       // Simule l'ancien DTO : ancien format sans promoterId mais avec promoteur
       const oldPayload: Record<string, unknown> = {
         ...payloadWithoutPromoterId,
@@ -159,7 +170,7 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
       expect(res.status).toBe(400);
     });
 
-    it('valide le format strict de l\'UUID (rejette les formats invalides)', async () => {
+    it("valide le format strict de l'UUID (rejette les formats invalides)", async () => {
       const invalidFormats = [
         '550e8400e29b41d4a716446655440000', // Sans tirets
         '{550e8400-e29b-41d4-a716-446655440000}', // Avec accolades

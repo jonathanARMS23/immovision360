@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ExecutionContext, INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  ExecutionContext,
+  INestApplication,
+  ValidationPipe,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import request from 'supertest';
 import { App } from 'supertest/types';
@@ -101,7 +105,13 @@ describe('RolesGuard (e2e) — @Roles(...) enforcement sur POST /deals', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -156,7 +166,9 @@ describe('RolesGuard (e2e) — @Roles(...) enforcement sur POST /deals', () => {
   afterAll(async () => {
     await prisma.user.delete({ where: { id: buyerId } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: adminId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: sellerId } }).catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: sellerId } })
+      .catch(() => undefined);
     await app.close();
   });
 
@@ -217,7 +229,9 @@ describe('RolesGuard (unit) — Réutilisabilité avec plusieurs rôles autoris�
    * en mockant `Reflector` pour contrôler les métadonnées `@Roles(...)`.
    */
 
-  const buildMockContext = (userRole: UserRole | undefined): ExecutionContext => {
+  const buildMockContext = (
+    userRole: UserRole | undefined,
+  ): ExecutionContext => {
     const req = { user: userRole ? { role: userRole } : undefined };
     return {
       switchToHttp: () => ({
@@ -235,21 +249,23 @@ describe('RolesGuard (unit) — Réutilisabilité avec plusieurs rôles autoris�
     } as unknown as ExecutionContext;
   };
 
-  const buildMockReflector = (allowedRoles: UserRole[] | undefined): Reflector => {
+  const buildMockReflector = (
+    allowedRoles: UserRole[] | undefined,
+  ): Reflector => {
     return {
       getAllAndOverride: jest.fn().mockReturnValue(allowedRoles),
       get: jest.fn().mockReturnValue(allowedRoles),
       getAll: jest.fn().mockReturnValue(allowedRoles ? [allowedRoles] : []),
       getAllAndMerge: jest.fn().mockReturnValue(allowedRoles ?? []),
-    } as unknown as Reflector;
+    };
   };
 
-  it("expose une clé de métadonnées ROLES_KEY et un décorateur Roles cohérents avec le style Nest", () => {
+  it('expose une clé de métadonnées ROLES_KEY et un décorateur Roles cohérents avec le style Nest', () => {
     expect(ROLES_KEY).toBeDefined();
     expect(typeof ROLES_KEY).toBe('string');
   });
 
-  it('canActivate retourne true si req.user.role est dans la liste des rôles autorisés (@Roles(\'ADMIN\', \'AGENT\'))', () => {
+  it("canActivate retourne true si req.user.role est dans la liste des rôles autorisés (@Roles('ADMIN', 'AGENT'))", () => {
     const reflector = buildMockReflector([UserRole.ADMIN, UserRole.AGENT]);
     const guard = new RolesGuard(reflector);
     const context = buildMockContext(UserRole.AGENT);

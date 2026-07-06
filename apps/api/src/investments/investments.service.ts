@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma, InvestStatus, DealStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateInvestmentDto } from './dto/create-investment.dto';
@@ -51,13 +55,17 @@ export class InvestmentsService {
       }
 
       if (deal.status !== DealStatus.OPEN) {
-        throw new ConflictException(`Deal ${dto.dealId} n'est pas ouvert aux investissements`);
+        throw new ConflictException(
+          `Deal ${dto.dealId} n'est pas ouvert aux investissements`,
+        );
       }
 
       const amount = new Prisma.Decimal(dto.amount);
       const minTicket = new Prisma.Decimal(deal.minTicket);
       if (amount.lessThan(minTicket)) {
-        throw new ConflictException(`Ticket minimum pour ce deal : ${minTicket.toString()} €`);
+        throw new ConflictException(
+          `Ticket minimum pour ce deal : ${minTicket.toString()} €`,
+        );
       }
 
       const targetAmount = new Prisma.Decimal(deal.targetAmount);
@@ -72,7 +80,9 @@ export class InvestmentsService {
         where: { id: dto.dealId },
         data: {
           raisedAmount: newRaised,
-          status: newRaised.greaterThanOrEqualTo(targetAmount) ? DealStatus.CLOSED : deal.status,
+          status: newRaised.greaterThanOrEqualTo(targetAmount)
+            ? DealStatus.CLOSED
+            : deal.status,
         },
       });
 
@@ -107,13 +117,30 @@ export class InvestmentsService {
       };
     }
 
-    const totalInvested = investments.reduce((sum, inv) => sum + Number(inv.amount), 0);
-    const totalNav = investments.reduce((sum, inv) => sum + Number(inv.nav ?? inv.amount), 0);
-    const totalDistributed = investments.reduce((sum, inv) => sum + Number(inv.totalDistributed), 0);
+    const totalInvested = investments.reduce(
+      (sum, inv) => sum + Number(inv.amount),
+      0,
+    );
+    const totalNav = investments.reduce(
+      (sum, inv) => sum + Number(inv.nav ?? inv.amount),
+      0,
+    );
+    const totalDistributed = investments.reduce(
+      (sum, inv) => sum + Number(inv.totalDistributed),
+      0,
+    );
     const avgIrr =
-      investments.reduce((sum, inv) => sum + Number(inv.deal.expectedIrr ?? 0), 0) / investments.length;
-    const activeDeals = investments.filter((inv) => inv.status === 'ACTIVE').length;
-    const performance = totalInvested > 0 ? ((totalNav - totalInvested) / totalInvested) * 100 : 0;
+      investments.reduce(
+        (sum, inv) => sum + Number(inv.deal.expectedIrr ?? 0),
+        0,
+      ) / investments.length;
+    const activeDeals = investments.filter(
+      (inv) => inv.status === 'ACTIVE',
+    ).length;
+    const performance =
+      totalInvested > 0
+        ? ((totalNav - totalInvested) / totalInvested) * 100
+        : 0;
 
     const totalIRR = Math.round(avgIrr * 100) / 100;
     const roundedPerformance = Math.round(performance * 100) / 100;

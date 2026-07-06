@@ -7,7 +7,6 @@ import type { HotspotData, RoomData, TourData } from "@/types/tour";
 import HotspotForm from "./components/HotspotForm";
 import type { HotspotInitial } from "./components/HotspotForm";
 import FloorPlanEditor from "./components/FloorPlanEditor";
-import type { FloorRoom } from "./components/FloorPlanEditor";
 import AISuggestions from "./components/AISuggestions";
 import type { Suggestion } from "./components/AISuggestions";
 
@@ -196,7 +195,7 @@ function HotspotPanel({ hotspots, selectedId, onSelect, onDelete }: HotspotPanel
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div style={{ padding: "20px 20px 12px", borderBottom: "1px solid var(--border)" }}>
         <div style={{ fontSize: "10px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.10em", marginBottom: "6px" }}>
-          Points d'intérêt
+          Points d’intérêt
         </div>
         <div style={{ fontSize: "22px", fontFamily: "var(--font-display)", color: "var(--fg)", fontWeight: 400 }}>
           {nonNav.length}
@@ -378,6 +377,12 @@ export default function EditorPage() {
   /* ── FETCH TOUR DATA ───────────────────────────────────── */
   useEffect(() => {
     if (!listingId) return;
+    // Reset synchrone de l'état de chargement AVANT le fetch, ré-exécuté quand
+    // `listingId` change (navigation /editor/A → /editor/B sans remount). C'est
+    // le pattern canonique de data-fetching ; l'alerte set-state-in-effect ne
+    // s'applique pas ici (pas de cascade de rendus — un seul reset par changement
+    // de dépendance). Exception ponctuelle et ciblée.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     setLoadError(null);
     fetch(`${API_BASE}/tours/listing/${listingId}`)
@@ -641,7 +646,9 @@ export default function EditorPage() {
   useEffect(() => () => { if (saveTimer.current) clearTimeout(saveTimer.current); }, []);
 
   /* ── FLOOR PLAN SAVE ───────────────────────────────────── */
-  const handleFloorPlanSave = useCallback((_plan: FloorRoom[]) => {
+  // Le plan est déjà persisté dans l'état par l'éditeur ; on déclenche juste la
+  // sauvegarde. Signature sans paramètre (l'appelant peut passer le plan, ignoré).
+  const handleFloorPlanSave = useCallback(() => {
     handleSave();
   }, [handleSave]);
 
@@ -686,7 +693,7 @@ export default function EditorPage() {
       <div style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "20px", background: "var(--bg)" }}>
         <div style={{ width: "56px", height: "56px", borderRadius: "50%", background: "linear-gradient(135deg, oklch(52% 0.14 72), oklch(44% 0.11 68))", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "var(--font-display)", fontSize: "22px", color: "oklch(98% 0.004 80)", letterSpacing: "0.08em" }}>IV</div>
         <div style={{ textAlign: "center" }}>
-          <div style={{ fontSize: "15px", color: "var(--fg)", fontFamily: "var(--font-display)", letterSpacing: "0.04em" }}>Chargement de l'éditeur</div>
+          <div style={{ fontSize: "15px", color: "var(--fg)", fontFamily: "var(--font-display)", letterSpacing: "0.04em" }}>Chargement de l’éditeur</div>
           <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "4px", letterSpacing: "0.06em" }}>Récupération du tour…</div>
         </div>
       </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, {
+  useMemo,
   useState,
   useRef,
   useCallback,
@@ -419,7 +420,10 @@ export default function FloorPlanEditor({
   const dragRef = useRef<DragState | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const currentRooms: FloorRoom[] = floorRooms[currentFloor] ?? [];
+  const currentRooms: FloorRoom[] = useMemo(
+    () => floorRooms[currentFloor] ?? [],
+    [floorRooms, currentFloor],
+  );
 
   const setCurrentRooms = useCallback(
     (updater: (prev: FloorRoom[]) => FloorRoom[]) => {

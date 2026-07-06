@@ -46,7 +46,7 @@ import { JwtService } from '@nestjs/jwt';
 
 jest.setTimeout(30_000);
 
-describe('GET /listings/saved (e2e) — favoris de l\'utilisateur courant', () => {
+describe("GET /listings/saved (e2e) — favoris de l'utilisateur courant", () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let jwt: JwtService;
@@ -84,7 +84,11 @@ describe('GET /listings/saved (e2e) — favoris de l\'utilisateur courant', () =
   let listingA2Id: string;
   let listingB1Id: string;
 
-  const createUser = async (u: { email: string; password: string; fullName: string }) => {
+  const createUser = async (u: {
+    email: string;
+    password: string;
+    fullName: string;
+  }) => {
     const passwordHash = await bcrypt.hash(u.password, 12);
     return prisma.user.upsert({
       where: { email: u.email },
@@ -118,7 +122,13 @@ describe('GET /listings/saved (e2e) — favoris de l\'utilisateur courant', () =
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -148,14 +158,26 @@ describe('GET /listings/saved (e2e) — favoris de l\'utilisateur courant', () =
     listingB1Id = listingB1.id;
 
     // A sauvegarde 2 listings, B en sauvegarde 1 différent, C n'en sauvegarde aucun
-    await prisma.savedListing.create({ data: { userId: userAId, listingId: listingA1Id } });
-    await prisma.savedListing.create({ data: { userId: userAId, listingId: listingA2Id } });
-    await prisma.savedListing.create({ data: { userId: userBId, listingId: listingB1Id } });
+    await prisma.savedListing.create({
+      data: { userId: userAId, listingId: listingA1Id },
+    });
+    await prisma.savedListing.create({
+      data: { userId: userAId, listingId: listingA2Id },
+    });
+    await prisma.savedListing.create({
+      data: { userId: userBId, listingId: listingB1Id },
+    });
   });
 
   afterAll(async () => {
-    await prisma.savedListing.deleteMany({ where: { userId: { in: [userAId, userBId, userCId] } } }).catch(() => undefined);
-    await prisma.listing.deleteMany({ where: { id: { in: [listingA1Id, listingA2Id, listingB1Id] } } }).catch(() => undefined);
+    await prisma.savedListing
+      .deleteMany({ where: { userId: { in: [userAId, userBId, userCId] } } })
+      .catch(() => undefined);
+    await prisma.listing
+      .deleteMany({
+        where: { id: { in: [listingA1Id, listingA2Id, listingB1Id] } },
+      })
+      .catch(() => undefined);
     await prisma.user.delete({ where: { id: userAId } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: userBId } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: userCId } }).catch(() => undefined);
@@ -208,7 +230,7 @@ describe('GET /listings/saved (e2e) — favoris de l\'utilisateur courant', () =
       expect(ids).toEqual([listingB1Id]);
     });
 
-    it("retourne une liste vide pour un utilisateur sans aucun favori", async () => {
+    it('retourne une liste vide pour un utilisateur sans aucun favori', async () => {
       const res = await request(app.getHttpServer())
         .get('/listings/saved')
         .set('Authorization', `Bearer ${userCToken}`);

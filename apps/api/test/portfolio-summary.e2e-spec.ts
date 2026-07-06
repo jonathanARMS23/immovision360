@@ -69,7 +69,11 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
   let dealA2Id: string;
   let dealBId: string;
 
-  const createUser = async (u: { email: string; password: string; fullName: string }) => {
+  const createUser = async (u: {
+    email: string;
+    password: string;
+    fullName: string;
+  }) => {
     const passwordHash = await bcrypt.hash(u.password, 12);
     return prisma.user.upsert({
       where: { email: u.email },
@@ -105,7 +109,13 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -116,11 +126,17 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
 
     const investorARecord = await createUser(investorA);
     investorAId = investorARecord.id;
-    investorAToken = jwt.sign({ sub: investorARecord.id, email: investorARecord.email });
+    investorAToken = jwt.sign({
+      sub: investorARecord.id,
+      email: investorARecord.email,
+    });
 
     const investorBRecord = await createUser(investorB);
     investorBId = investorBRecord.id;
-    investorBToken = jwt.sign({ sub: investorBRecord.id, email: investorBRecord.email });
+    investorBToken = jwt.sign({
+      sub: investorBRecord.id,
+      email: investorBRecord.email,
+    });
 
     const dealA = await createDeal('Deal Portfolio Summary A1');
     dealAId = dealA.id;
@@ -165,18 +181,32 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
   });
 
   afterAll(async () => {
-    await prisma.portfolioSnapshot.deleteMany({ where: { investorId: { in: [investorAId, investorBId] } } }).catch(() => undefined);
-    await prisma.investment.deleteMany({ where: { investorId: { in: [investorAId, investorBId] } } }).catch(() => undefined);
-    await prisma.deal.deleteMany({ where: { id: { in: [dealAId, dealA2Id, dealBId] } } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorAId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorBId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: promoterId } }).catch(() => undefined);
+    await prisma.portfolioSnapshot
+      .deleteMany({ where: { investorId: { in: [investorAId, investorBId] } } })
+      .catch(() => undefined);
+    await prisma.investment
+      .deleteMany({ where: { investorId: { in: [investorAId, investorBId] } } })
+      .catch(() => undefined);
+    await prisma.deal
+      .deleteMany({ where: { id: { in: [dealAId, dealA2Id, dealBId] } } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorAId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorBId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: promoterId } })
+      .catch(() => undefined);
     await app.close();
   });
 
   describe('Authentification requise', () => {
     it('retourne 401 Unauthorized sans Bearer token', async () => {
-      const res = await request(app.getHttpServer()).get('/investments/portfolio-summary');
+      const res = await request(app.getHttpServer()).get(
+        '/investments/portfolio-summary',
+      );
 
       expect(res.status).toBe(401);
     });
@@ -232,7 +262,9 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
       // fichier appellent déjà GET /portfolio-summary pour investorA, et
       // chaque appel doit insérer un snapshot (exigence testée ici même).
       // On vérifie donc un delta de +1, pas une valeur absolue.
-      const before = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const before = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
 
       const res = await request(app.getHttpServer())
         .get('/investments/portfolio-summary')
@@ -240,15 +272,31 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
 
       expect(res.status).toBe(200);
 
-      const after = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const after = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
       expect(after).toBe(before + 1);
 
-      const snapshot = await prisma.portfolioSnapshot.findFirst({ where: { investorId: investorAId } });
+      const snapshot = await prisma.portfolioSnapshot.findFirst({
+        where: { investorId: investorAId },
+      });
       expect(snapshot).not.toBeNull();
-      expect(Number(snapshot?.totalNav)).toBeCloseTo(Number(res.body.totalNav), 2);
-      expect(Number(snapshot?.totalInvested)).toBeCloseTo(Number(res.body.totalInvested), 2);
-      expect(Number(snapshot?.totalIrr)).toBeCloseTo(Number(res.body.totalIRR ?? res.body.totalIrr), 2);
-      expect(Number(snapshot?.performance)).toBeCloseTo(Number(res.body.performance), 2);
+      expect(Number(snapshot?.totalNav)).toBeCloseTo(
+        Number(res.body.totalNav),
+        2,
+      );
+      expect(Number(snapshot?.totalInvested)).toBeCloseTo(
+        Number(res.body.totalInvested),
+        2,
+      );
+      expect(Number(snapshot?.totalIrr)).toBeCloseTo(
+        Number(res.body.totalIRR ?? res.body.totalIrr),
+        2,
+      );
+      expect(Number(snapshot?.performance)).toBeCloseTo(
+        Number(res.body.performance),
+        2,
+      );
     });
 
     it('crée une 2e ligne PortfolioSnapshot (total 2) après un 2e appel successif — pas de mise à jour de la première', async () => {
@@ -256,25 +304,33 @@ describe('GET /investments/portfolio-summary (e2e) — extension totalDistribute
         .get('/investments/portfolio-summary')
         .set('Authorization', `Bearer ${investorAToken}`);
 
-      const afterFirst = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const afterFirst = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
 
       await request(app.getHttpServer())
         .get('/investments/portfolio-summary')
         .set('Authorization', `Bearer ${investorAToken}`);
 
-      const afterSecond = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const afterSecond = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
 
       expect(afterSecond).toBe(afterFirst + 1);
     });
 
     it("un appel par l'investisseur B ne crée pas de snapshot pour l'investisseur A", async () => {
-      const beforeA = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const beforeA = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
 
       await request(app.getHttpServer())
         .get('/investments/portfolio-summary')
         .set('Authorization', `Bearer ${investorBToken}`);
 
-      const afterA = await prisma.portfolioSnapshot.count({ where: { investorId: investorAId } });
+      const afterA = await prisma.portfolioSnapshot.count({
+        where: { investorId: investorAId },
+      });
 
       expect(afterA).toBe(beforeA);
     });

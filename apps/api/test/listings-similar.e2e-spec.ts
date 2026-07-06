@@ -101,7 +101,13 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -142,34 +148,68 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     createdListingIds.push(reference.id);
 
     // 3 listings qui DOIVENT apparaître : même ville, prix dans ±20% ([400k, 600k])
-    const match1 = await createListing({ title: 'Similaire Paris 420k', price: 420000, city: 'Paris' });
-    const match2 = await createListing({ title: 'Similaire Paris 480k', price: 480000, city: 'Paris' });
-    const match3 = await createListing({ title: 'Similaire Paris 580k', price: 580000, city: 'Paris' });
+    const match1 = await createListing({
+      title: 'Similaire Paris 420k',
+      price: 420000,
+      city: 'Paris',
+    });
+    const match2 = await createListing({
+      title: 'Similaire Paris 480k',
+      price: 480000,
+      city: 'Paris',
+    });
+    const match3 = await createListing({
+      title: 'Similaire Paris 580k',
+      price: 580000,
+      city: 'Paris',
+    });
     matchingListingIds.push(match1.id, match2.id, match3.id);
     createdListingIds.push(match1.id, match2.id, match3.id);
 
     // Ne doit PAS apparaître : ville différente, même si prix dans la fourchette
-    const differentCity = await createListing({ title: 'Similaire prix OK mais Lyon', price: 450000, city: 'Lyon' });
+    const differentCity = await createListing({
+      title: 'Similaire prix OK mais Lyon',
+      price: 450000,
+      city: 'Lyon',
+    });
     differentCityListingId = differentCity.id;
     createdListingIds.push(differentCity.id);
 
     // Ne doit PAS apparaître : même ville, prix largement hors fourchette (+100% du prix de référence)
-    const priceOutOfRange = await createListing({ title: 'Similaire ville OK mais prix trop haut', price: 1000000, city: 'Paris' });
+    const priceOutOfRange = await createListing({
+      title: 'Similaire ville OK mais prix trop haut',
+      price: 1000000,
+      city: 'Paris',
+    });
     priceOutOfRangeListingId = priceOutOfRange.id;
     createdListingIds.push(priceOutOfRange.id);
 
     // Pour le test de limite N : strictement plus de N (4) listings valides
     // supplémentaires (même ville + prix dans la fourchette), en plus des 3
     // "match" déjà créés ci-dessus => total de 3 + 3 = 6 candidats valides > N.
-    const extra1 = await createListing({ title: 'Similaire Paris extra 1', price: 410000, city: 'Paris' });
-    const extra2 = await createListing({ title: 'Similaire Paris extra 2', price: 440000, city: 'Paris' });
-    const extra3 = await createListing({ title: 'Similaire Paris extra 3', price: 560000, city: 'Paris' });
+    const extra1 = await createListing({
+      title: 'Similaire Paris extra 1',
+      price: 410000,
+      city: 'Paris',
+    });
+    const extra2 = await createListing({
+      title: 'Similaire Paris extra 2',
+      price: 440000,
+      city: 'Paris',
+    });
+    const extra3 = await createListing({
+      title: 'Similaire Paris extra 3',
+      price: 560000,
+      city: 'Paris',
+    });
     extraMatchingListingIds.push(extra1.id, extra2.id, extra3.id);
     createdListingIds.push(extra1.id, extra2.id, extra3.id);
   });
 
   afterAll(async () => {
-    await prisma.listing.deleteMany({ where: { id: { in: createdListingIds } } }).catch(() => undefined);
+    await prisma.listing
+      .deleteMany({ where: { id: { in: createdListingIds } } })
+      .catch(() => undefined);
     await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: ownerId } }).catch(() => undefined);
     await app.close();
@@ -177,7 +217,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
 
   describe('Règle métier — ville + fourchette de prix ±20% + exclusion de la référence', () => {
     it('inclut les listings de même ville avec un prix dans ±20% de la référence', async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).toBe(200);
       const ids = (res.body.data as Array<{ id: string }>).map((l) => l.id);
@@ -191,7 +233,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     });
 
     it('exclut le listing de référence lui-même du résultat', async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).toBe(200);
       const ids = (res.body.data as Array<{ id: string }>).map((l) => l.id);
@@ -200,7 +244,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     });
 
     it('exclut les listings de ville différente même si le prix est dans la fourchette', async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).toBe(200);
       const ids = (res.body.data as Array<{ id: string }>).map((l) => l.id);
@@ -209,7 +255,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     });
 
     it('exclut les listings de même ville mais avec un prix hors fourchette ±20%', async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).toBe(200);
       const ids = (res.body.data as Array<{ id: string }>).map((l) => l.id);
@@ -220,11 +268,14 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
 
   describe(`Limite de résultats — N = ${N}`, () => {
     it(`retourne exactement ${N} résultats alors que plus de ${N} listings valides existent`, async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).toBe(200);
 
-      const totalValidCandidates = matchingListingIds.length + extraMatchingListingIds.length;
+      const totalValidCandidates =
+        matchingListingIds.length + extraMatchingListingIds.length;
       expect(totalValidCandidates).toBeGreaterThan(N);
 
       expect(res.body.data).toHaveLength(N);
@@ -233,7 +284,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
 
   describe('Accessibilité publique — pas de guard JWT', () => {
     it('est accessible sans token (ni 401 ni 403)', async () => {
-      const res = await request(app.getHttpServer()).get(`/listings/${referenceListingId}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${referenceListingId}/similar`,
+      );
 
       expect(res.status).not.toBe(401);
       expect(res.status).not.toBe(403);
@@ -253,7 +306,9 @@ describe('GET /listings/:id/similar (e2e) — biens similaires (public)', () => 
     it('retourne 404 avec un UUID valide mais inexistant en base', async () => {
       const nonExistentUUID = '550e8400-e29b-41d4-a716-446655440099';
 
-      const res = await request(app.getHttpServer()).get(`/listings/${nonExistentUUID}/similar`);
+      const res = await request(app.getHttpServer()).get(
+        `/listings/${nonExistentUUID}/similar`,
+      );
 
       expect(res.status).toBe(404);
     });

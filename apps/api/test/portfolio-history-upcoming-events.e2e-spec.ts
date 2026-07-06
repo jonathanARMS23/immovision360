@@ -3,7 +3,13 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
-import { Prisma, DealType, DealStatus, InvestStatus, DealUpdateType } from '@prisma/client';
+import {
+  Prisma,
+  DealType,
+  DealStatus,
+  InvestStatus,
+  DealUpdateType,
+} from '@prisma/client';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
@@ -66,7 +72,11 @@ describe('GET /investments/portfolio-history (e2e)', () => {
   let investorBToken: string;
   let investorCToken: string;
 
-  const createUser = async (u: { email: string; password: string; fullName: string }) => {
+  const createUser = async (u: {
+    email: string;
+    password: string;
+    fullName: string;
+  }) => {
     const passwordHash = await bcrypt.hash(u.password, 12);
     return prisma.user.upsert({
       where: { email: u.email },
@@ -81,7 +91,12 @@ describe('GET /investments/portfolio-history (e2e)', () => {
 
   const createSnapshot = async (
     investorId: string,
-    values: { totalNav: number; totalInvested: number; totalIrr: number; performance: number },
+    values: {
+      totalNav: number;
+      totalInvested: number;
+      totalIrr: number;
+      performance: number;
+    },
     createdAt: Date,
   ) =>
     prisma.portfolioSnapshot.create({
@@ -101,7 +116,13 @@ describe('GET /investments/portfolio-history (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -109,15 +130,24 @@ describe('GET /investments/portfolio-history (e2e)', () => {
 
     const investorARecord = await createUser(investorA);
     investorAId = investorARecord.id;
-    investorAToken = jwt.sign({ sub: investorARecord.id, email: investorARecord.email });
+    investorAToken = jwt.sign({
+      sub: investorARecord.id,
+      email: investorARecord.email,
+    });
 
     const investorBRecord = await createUser(investorB);
     investorBId = investorBRecord.id;
-    investorBToken = jwt.sign({ sub: investorBRecord.id, email: investorBRecord.email });
+    investorBToken = jwt.sign({
+      sub: investorBRecord.id,
+      email: investorBRecord.email,
+    });
 
     const investorCRecord = await createUser(investorC);
     investorCId = investorCRecord.id;
-    investorCToken = jwt.sign({ sub: investorCRecord.id, email: investorCRecord.email });
+    investorCToken = jwt.sign({
+      sub: investorCRecord.id,
+      email: investorCRecord.email,
+    });
 
     // Investisseur A : 3 snapshots créés dans le désordre chronologique pour
     // vérifier le tri ASC par createdAt (pas l'ordre d'insertion).
@@ -125,27 +155,65 @@ describe('GET /investments/portfolio-history (e2e)', () => {
     const day2 = new Date('2026-02-01T10:00:00.000Z');
     const day3 = new Date('2026-03-01T10:00:00.000Z');
 
-    await createSnapshot(investorAId, { totalNav: 80_000, totalInvested: 80_000, totalIrr: 10, performance: 0 }, day3);
-    await createSnapshot(investorAId, { totalNav: 60_000, totalInvested: 60_000, totalIrr: 9, performance: 0 }, day1);
-    await createSnapshot(investorAId, { totalNav: 70_000, totalInvested: 60_000, totalIrr: 9.5, performance: 16.67 }, day2);
+    await createSnapshot(
+      investorAId,
+      { totalNav: 80_000, totalInvested: 80_000, totalIrr: 10, performance: 0 },
+      day3,
+    );
+    await createSnapshot(
+      investorAId,
+      { totalNav: 60_000, totalInvested: 60_000, totalIrr: 9, performance: 0 },
+      day1,
+    );
+    await createSnapshot(
+      investorAId,
+      {
+        totalNav: 70_000,
+        totalInvested: 60_000,
+        totalIrr: 9.5,
+        performance: 16.67,
+      },
+      day2,
+    );
 
     // Investisseur B : 1 snapshot distinct, pour vérifier l'isolation
-    await createSnapshot(investorBId, { totalNav: 200_000, totalInvested: 190_000, totalIrr: 12, performance: 5.26 }, day1);
+    await createSnapshot(
+      investorBId,
+      {
+        totalNav: 200_000,
+        totalInvested: 190_000,
+        totalIrr: 12,
+        performance: 5.26,
+      },
+      day1,
+    );
 
     // Investisseur C : jamais aucun snapshot déclenché
   });
 
   afterAll(async () => {
-    await prisma.portfolioSnapshot.deleteMany({ where: { investorId: { in: [investorAId, investorBId, investorCId] } } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorAId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorBId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorCId } }).catch(() => undefined);
+    await prisma.portfolioSnapshot
+      .deleteMany({
+        where: { investorId: { in: [investorAId, investorBId, investorCId] } },
+      })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorAId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorBId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorCId } })
+      .catch(() => undefined);
     await app.close();
   });
 
   describe('Authentification requise', () => {
     it('retourne 401 Unauthorized sans Bearer token', async () => {
-      const res = await request(app.getHttpServer()).get('/investments/portfolio-history');
+      const res = await request(app.getHttpServer()).get(
+        '/investments/portfolio-history',
+      );
 
       expect(res.status).toBe(401);
     });
@@ -161,7 +229,9 @@ describe('GET /investments/portfolio-history (e2e)', () => {
       expect(Array.isArray(res.body)).toBe(true);
       expect(res.body).toHaveLength(3);
 
-      const navs = (res.body as Array<{ totalNav: number | string }>).map((s) => Number(s.totalNav));
+      const navs = (res.body as Array<{ totalNav: number | string }>).map((s) =>
+        Number(s.totalNav),
+      );
       expect(navs).not.toContain(200_000);
     });
 
@@ -183,10 +253,14 @@ describe('GET /investments/portfolio-history (e2e)', () => {
         .set('Authorization', `Bearer ${investorAToken}`);
 
       expect(res.status).toBe(200);
-      const navs = (res.body as Array<{ totalNav: number | string }>).map((s) => Number(s.totalNav));
+      const navs = (res.body as Array<{ totalNav: number | string }>).map((s) =>
+        Number(s.totalNav),
+      );
       expect(navs).toEqual([60_000, 70_000, 80_000]);
 
-      const dates = (res.body as Array<{ createdAt: string }>).map((s) => new Date(s.createdAt).getTime());
+      const dates = (res.body as Array<{ createdAt: string }>).map((s) =>
+        new Date(s.createdAt).getTime(),
+      );
       const sortedDates = [...dates].sort((a, b) => a - b);
       expect(dates).toEqual(sortedDates);
     });
@@ -263,7 +337,11 @@ describe('GET /investments/upcoming-events (e2e)', () => {
   // Deal où investorInactive a un investissement EXITED (non actif)
   let dealExitedId: string;
 
-  const createUser = async (u: { email: string; password: string; fullName: string }) => {
+  const createUser = async (u: {
+    email: string;
+    password: string;
+    fullName: string;
+  }) => {
     const passwordHash = await bcrypt.hash(u.password, 12);
     return prisma.user.upsert({
       where: { email: u.email },
@@ -303,7 +381,13 @@ describe('GET /investments/upcoming-events (e2e)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -314,21 +398,36 @@ describe('GET /investments/upcoming-events (e2e)', () => {
 
     const investorActiveRecord = await createUser(investorActive);
     investorActiveId = investorActiveRecord.id;
-    investorActiveToken = jwt.sign({ sub: investorActiveRecord.id, email: investorActiveRecord.email });
+    investorActiveToken = jwt.sign({
+      sub: investorActiveRecord.id,
+      email: investorActiveRecord.email,
+    });
 
     const investorInactiveRecord = await createUser(investorInactive);
     investorInactiveId = investorInactiveRecord.id;
-    investorInactiveToken = jwt.sign({ sub: investorInactiveRecord.id, email: investorInactiveRecord.email });
+    investorInactiveToken = jwt.sign({
+      sub: investorInactiveRecord.id,
+      email: investorInactiveRecord.email,
+    });
 
     const investorNoneRecord = await createUser(investorNone);
     investorNoneId = investorNoneRecord.id;
-    investorNoneToken = jwt.sign({ sub: investorNoneRecord.id, email: investorNoneRecord.email });
+    investorNoneToken = jwt.sign({
+      sub: investorNoneRecord.id,
+      email: investorNoneRecord.email,
+    });
 
-    const dealActive = await createDeal('Deal Upcoming Events — Active Investment');
+    const dealActive = await createDeal(
+      'Deal Upcoming Events — Active Investment',
+    );
     dealActiveId = dealActive.id;
-    const dealPending = await createDeal('Deal Upcoming Events — Pending Investment');
+    const dealPending = await createDeal(
+      'Deal Upcoming Events — Pending Investment',
+    );
     dealPendingId = dealPending.id;
-    const dealExited = await createDeal('Deal Upcoming Events — Exited Investment');
+    const dealExited = await createDeal(
+      'Deal Upcoming Events — Exited Investment',
+    );
     dealExitedId = dealExited.id;
 
     // investorActive a un investissement ACTIVE sur dealActive
@@ -423,19 +522,45 @@ describe('GET /investments/upcoming-events (e2e)', () => {
   });
 
   afterAll(async () => {
-    await prisma.dealUpdate.deleteMany({ where: { dealId: { in: [dealActiveId, dealPendingId, dealExitedId] } } }).catch(() => undefined);
-    await prisma.investment.deleteMany({ where: { investorId: { in: [investorActiveId, investorInactiveId, investorNoneId] } } }).catch(() => undefined);
-    await prisma.deal.deleteMany({ where: { id: { in: [dealActiveId, dealPendingId, dealExitedId] } } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorActiveId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorInactiveId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorNoneId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: promoterId } }).catch(() => undefined);
+    await prisma.dealUpdate
+      .deleteMany({
+        where: { dealId: { in: [dealActiveId, dealPendingId, dealExitedId] } },
+      })
+      .catch(() => undefined);
+    await prisma.investment
+      .deleteMany({
+        where: {
+          investorId: {
+            in: [investorActiveId, investorInactiveId, investorNoneId],
+          },
+        },
+      })
+      .catch(() => undefined);
+    await prisma.deal
+      .deleteMany({
+        where: { id: { in: [dealActiveId, dealPendingId, dealExitedId] } },
+      })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorActiveId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorInactiveId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorNoneId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: promoterId } })
+      .catch(() => undefined);
     await app.close();
   });
 
   describe('Authentification requise', () => {
     it('retourne 401 Unauthorized sans Bearer token', async () => {
-      const res = await request(app.getHttpServer()).get('/investments/upcoming-events');
+      const res = await request(app.getHttpServer()).get(
+        '/investments/upcoming-events',
+      );
 
       expect(res.status).toBe(401);
     });
@@ -454,7 +579,9 @@ describe('GET /investments/upcoming-events (e2e)', () => {
       const titles = (res.body as Array<{ title: string }>).map((e) => e.title);
       expect(titles).toEqual(['Appel de fonds T2', 'AG des porteurs de parts']);
 
-      const scheduledDates = (res.body as Array<{ scheduledAt: string }>).map((e) => new Date(e.scheduledAt).getTime());
+      const scheduledDates = (res.body as Array<{ scheduledAt: string }>).map(
+        (e) => new Date(e.scheduledAt).getTime(),
+      );
       const sorted = [...scheduledDates].sort((a, b) => a - b);
       expect(scheduledDates).toEqual(sorted);
     });
@@ -489,7 +616,7 @@ describe('GET /investments/upcoming-events (e2e)', () => {
       expect(res.body).toHaveLength(0);
     });
 
-    it("retourne un tableau vide pour un investisseur sans aucun investissement", async () => {
+    it('retourne un tableau vide pour un investisseur sans aucun investissement', async () => {
       const res = await request(app.getHttpServer())
         .get('/investments/upcoming-events')
         .set('Authorization', `Bearer ${investorNoneToken}`);
@@ -509,8 +636,12 @@ describe('GET /investments/upcoming-events (e2e)', () => {
         .get('/investments/upcoming-events')
         .set('Authorization', `Bearer ${investorNoneToken}`);
 
-      const titlesInactive = (resInactive.body as Array<{ title: string }>).map((e) => e.title);
-      const titlesNone = (resNone.body as Array<{ title: string }>).map((e) => e.title);
+      const titlesInactive = (resInactive.body as Array<{ title: string }>).map(
+        (e) => e.title,
+      );
+      const titlesNone = (resNone.body as Array<{ title: string }>).map(
+        (e) => e.title,
+      );
 
       expect(titlesInactive).not.toContain('Appel de fonds T2');
       expect(titlesInactive).not.toContain('AG des porteurs de parts');

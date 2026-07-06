@@ -72,7 +72,9 @@ describe('Rate limiting (e2e) — @nestjs/throttler', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -115,7 +117,7 @@ describe('Rate limiting (e2e) — @nestjs/throttler', () => {
       }
     });
 
-    it("renvoie 429 Too Many Requests à la 11e requête dans la même minute pour le même utilisateur", async () => {
+    it('renvoie 429 Too Many Requests à la 11e requête dans la même minute pour le même utilisateur', async () => {
       let lastResponse: request.Response | undefined;
 
       for (let i = 0; i < 11; i++) {
@@ -210,7 +212,9 @@ describe('Rate limiting (e2e) — @nestjs/throttler', () => {
       let lastResponse: request.Response | undefined;
 
       for (let i = 0; i < 61; i++) {
-        lastResponse = await request(app.getHttpServer()).get('/search?q=paris');
+        lastResponse = await request(app.getHttpServer()).get(
+          '/search?q=paris',
+        );
       }
 
       expect(lastResponse?.status).toBe(429);
@@ -218,8 +222,8 @@ describe('Rate limiting (e2e) — @nestjs/throttler', () => {
     });
   });
 
-  describe('Cohérence du format de réponse 429 avec le reste de l\'API', () => {
-    it('le corps 429 suit le même format que les autres erreurs HTTP de l\'API (statusCode, message)', async () => {
+  describe("Cohérence du format de réponse 429 avec le reste de l'API", () => {
+    it("le corps 429 suit le même format que les autres erreurs HTTP de l'API (statusCode, message)", async () => {
       let throttled: request.Response | undefined;
       for (let i = 0; i < 61; i++) {
         throttled = await request(app.getHttpServer()).get('/search?q=paris');
@@ -234,14 +238,20 @@ describe('Rate limiting (e2e) — @nestjs/throttler', () => {
       expect(Object.keys(throttled?.body ?? {}).sort()).toEqual(
         expect.arrayContaining(['statusCode', 'message']),
       );
-      expect(typeof throttled?.body.statusCode).toBe(typeof reference.body.statusCode);
-      expect(typeof throttled?.body.message).toBe(typeof reference.body.message);
+      expect(typeof throttled?.body.statusCode).toBe(
+        typeof reference.body.statusCode,
+      );
+      expect(typeof throttled?.body.message).toBe(
+        typeof reference.body.message,
+      );
     });
 
     it('le header standard Retry-After (ou X-RateLimit-*) est présent sur une réponse 429', async () => {
       let lastResponse: request.Response | undefined;
       for (let i = 0; i < 61; i++) {
-        lastResponse = await request(app.getHttpServer()).get('/search?q=paris');
+        lastResponse = await request(app.getHttpServer()).get(
+          '/search?q=paris',
+        );
       }
 
       const headers = lastResponse?.headers ?? {};

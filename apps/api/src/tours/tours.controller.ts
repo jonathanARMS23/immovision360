@@ -12,7 +12,10 @@ import {
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CreateSessionDto } from './dto/tour-response.dto';
-import type { SessionResponseDto, TourResponseDto } from './dto/tour-response.dto';
+import type {
+  SessionResponseDto,
+  TourResponseDto,
+} from './dto/tour-response.dto';
 import { CreateHotspotDto, UpdateHotspotDto } from './dto/hotspot.dto';
 import { ToursService } from './tours.service';
 
@@ -27,7 +30,9 @@ export class ToursController {
   constructor(private readonly toursService: ToursService) {}
 
   @Get('listing/:listingId')
-  getTourByListing(@Param('listingId') listingId: string): Promise<TourResponseDto> {
+  getTourByListing(
+    @Param('listingId') listingId: string,
+  ): Promise<TourResponseDto> {
     return this.toursService.getTourByListingId(listingId);
   }
 
@@ -37,7 +42,9 @@ export class ToursController {
    * The editor keeps using GET /tours/listing/:listingId above.
    */
   @Get('listing/:listingId/public')
-  getPublishedTourByListing(@Param('listingId') listingId: string): Promise<TourResponseDto> {
+  getPublishedTourByListing(
+    @Param('listingId') listingId: string,
+  ): Promise<TourResponseDto> {
     return this.toursService.getPublishedTourByListingId(listingId);
   }
 

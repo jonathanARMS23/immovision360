@@ -71,12 +71,13 @@ function PanoScene({
   const matARef = useRef<THREE.MeshBasicMaterial>(null);
   const matBRef = useRef<THREE.MeshBasicMaterial>(null);
   const progress = useRef(0);
-  const prevPending = useRef(-1);
 
-  if (pendingIdx !== prevPending.current) {
+  // Réinitialise la progression de fondu à chaque changement de cible.
+  // (Reset dans un effet plutôt qu'en cours de render — la frame de transition
+  // est pilotée par useFrame, exécutée après le commit : comportement équivalent.)
+  useEffect(() => {
     progress.current = 0;
-    prevPending.current = pendingIdx;
-  }
+  }, [pendingIdx]);
 
   const transitioning = pendingIdx >= 0 && pendingIdx !== curIdx;
 

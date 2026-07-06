@@ -25,7 +25,7 @@ export function MapSection() {
               sur la carte
             </h2>
             <p className="text-[var(--color-text-secondary)] mb-6 leading-relaxed">
-              Visualisez l'ensemble des annonces sur une carte interactive. Filtrez par prix,
+              Visualisez l’ensemble des annonces sur une carte interactive. Filtrez par prix,
               surface, type de bien. Découvrez les quartiers à fort potentiel identifiés par notre IA.
             </p>
 

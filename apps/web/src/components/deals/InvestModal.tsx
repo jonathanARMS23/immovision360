@@ -57,15 +57,20 @@ export function InvestModal({
   const [error, setError] = useState<InvestError | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // Réinitialise l'état à chaque ouverture.
-  useEffect(() => {
-    if (open) {
+  // Réinitialise l'état à l'ouverture (ou si minTicket change pendant l'ouverture).
+  // Ajustement PENDANT le rendu (pattern React recommandé) plutôt qu'un effet
+  // avec setState synchrone.
+  const openKey = open ? String(minTicket ?? MIN_TICKET) : null;
+  const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  if (openKey !== syncedKey) {
+    setSyncedKey(openKey);
+    if (openKey !== null) {
       setAmount(Math.max(minTicket ?? MIN_TICKET, MIN_TICKET));
       setError(null);
       setSuccess(false);
       setLoading(false);
     }
-  }, [open, minTicket]);
+  }
 
   // Fermeture automatique après succès.
   useEffect(() => {

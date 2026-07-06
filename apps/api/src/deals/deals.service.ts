@@ -50,7 +50,7 @@ export class DealsService {
 
   async create(dto: CreateDealDto) {
     return this.prisma.deal.create({
-      data: dto as unknown as Parameters<typeof this.prisma.deal.create>[0]['data'],
+      data: dto,
     });
   }
 }

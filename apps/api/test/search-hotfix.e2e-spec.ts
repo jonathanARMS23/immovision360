@@ -25,7 +25,9 @@ describe('Search Hotfix (e2e) — GET /search regression', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, transform: true }),
+    );
     await app.init();
   });
 
@@ -102,9 +104,7 @@ describe('Search Hotfix (e2e) — GET /search regression', () => {
     });
 
     it('retourne une liste vide si q contient seulement des espaces', async () => {
-      const res = await request(app.getHttpServer()).get(
-        '/search?q=%20%20%20',
-      );
+      const res = await request(app.getHttpServer()).get('/search?q=%20%20%20');
 
       expect(res.status).toBe(200);
       expect(res.body.listings).toEqual([]);

@@ -175,6 +175,11 @@ export default function MobileTour() {
 
   const getW = () => wrapRef.current?.offsetWidth ?? window.innerWidth;
 
+  // Déclaré avant goTo (qui s'en sert dans un useCallback).
+  const addAria = useCallback((html: string) => {
+    setMsgs((prev) => [...prev, { from: "aria", html }]);
+  }, []);
+
   const goTo = useCallback(
     (name: RoomId, withMsg = true) => {
       const idx = ROOMS.findIndex((r) => r.id === name);
@@ -205,7 +210,7 @@ export default function MobileTour() {
         }
       }
     },
-    [chatOpen],
+    [chatOpen, addAria],
   );
 
   /* drag */
@@ -226,10 +231,6 @@ export default function MobileTour() {
     const idx = Math.round(-panX / getW());
     const clamped = Math.max(0, Math.min(ROOMS.length - 1, idx));
     goTo(ROOMS[clamped].id);
-  };
-
-  const addAria = (html: string) => {
-    setMsgs((prev) => [...prev, { from: "aria", html }]);
   };
 
   const sendMsg = async () => {
@@ -298,7 +299,7 @@ export default function MobileTour() {
                   key={hs.id}
                   className="hs"
                   style={{ left: `${hs.x}%`, top: `${hs.y}%` }}
-                  onClick={() => setToast(hs as any)}
+                  onClick={() => setToast(hs)}
                 >
                   <div className="hs-ring">
                     <div className="hs-core" />

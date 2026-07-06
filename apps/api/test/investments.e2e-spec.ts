@@ -3,7 +3,13 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import * as bcrypt from 'bcryptjs';
-import { Prisma, DealType, DealStatus, UserRole, KycStatus } from '@prisma/client';
+import {
+  Prisma,
+  DealType,
+  DealStatus,
+  UserRole,
+  KycStatus,
+} from '@prisma/client';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
@@ -152,7 +158,13 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -209,7 +221,10 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
 
     // Autre investisseur PE_INVESTOR — utilisé uniquement comme "faux" investorId
     // injecté dans le body pour prouver que investorId vient du JWT, pas du body.
-    const otherInvestorPasswordHash = await bcrypt.hash(otherInvestor.password, 12);
+    const otherInvestorPasswordHash = await bcrypt.hash(
+      otherInvestor.password,
+      12,
+    );
     const otherInvestorRecord = await prisma.user.upsert({
       where: { email: otherInvestor.email },
       update: { role: UserRole.PE_INVESTOR },
@@ -273,16 +288,33 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
   });
 
   afterAll(async () => {
-    const allTestDealIds = [openDealId, closedDealId, nearCapacityDealId, highMinTicketDealId];
+    const allTestDealIds = [
+      openDealId,
+      closedDealId,
+      nearCapacityDealId,
+      highMinTicketDealId,
+    ];
     if (createdInvestmentIds.length > 0) {
-      await prisma.investment.deleteMany({ where: { id: { in: createdInvestmentIds } } }).catch(() => undefined);
+      await prisma.investment
+        .deleteMany({ where: { id: { in: createdInvestmentIds } } })
+        .catch(() => undefined);
     }
-    await prisma.investment.deleteMany({ where: { dealId: { in: allTestDealIds } } }).catch(() => undefined);
-    await prisma.deal.deleteMany({ where: { id: { in: allTestDealIds } } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorId } }).catch(() => undefined);
+    await prisma.investment
+      .deleteMany({ where: { dealId: { in: allTestDealIds } } })
+      .catch(() => undefined);
+    await prisma.deal
+      .deleteMany({ where: { id: { in: allTestDealIds } } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorId } })
+      .catch(() => undefined);
     await prisma.user.delete({ where: { id: buyerId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: otherInvestorId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: promoterId } }).catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: otherInvestorId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: promoterId } })
+      .catch(() => undefined);
     await app.close();
   });
 
@@ -325,7 +357,7 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
     // investissement — précédent direct dans listings.service.ts
     // (ConflictException('Bien déjà sauvegardé') pour un état de ressource
     // incompatible avec l'action demandée).
-    it('retourne 409 Conflict si le deal ciblé existe mais son statut n\'est pas OPEN (CLOSED)', async () => {
+    it("retourne 409 Conflict si le deal ciblé existe mais son statut n'est pas OPEN (CLOSED)", async () => {
       const res = await request(app.getHttpServer())
         .post('/investments')
         .set('Authorization', `Bearer ${investorToken}`)
@@ -347,7 +379,7 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
   });
 
   describe('7. Capacité du deal — pas de dépassement (overfunding)', () => {
-    it("retourne 409 Conflict si le montant dépasse la capacité restante du deal (raisedAmount + amount > targetAmount)", async () => {
+    it('retourne 409 Conflict si le montant dépasse la capacité restante du deal (raisedAmount + amount > targetAmount)', async () => {
       // nearCapacityDeal : raisedAmount=4 990 000, targetAmount=5 000 000 → 10 000 restants.
       const res = await request(app.getHttpServer())
         .post('/investments')
@@ -356,7 +388,9 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
 
       expect(res.status).toBe(409);
 
-      const deal = await prisma.deal.findUnique({ where: { id: nearCapacityDealId } });
+      const deal = await prisma.deal.findUnique({
+        where: { id: nearCapacityDealId },
+      });
       expect(Number(deal?.raisedAmount)).toBe(4_990_000);
     });
 
@@ -370,7 +404,9 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
       const createdId = (res.body as { id?: string }).id;
       if (createdId) createdInvestmentIds.push(createdId);
 
-      const deal = await prisma.deal.findUnique({ where: { id: nearCapacityDealId } });
+      const deal = await prisma.deal.findUnique({
+        where: { id: nearCapacityDealId },
+      });
       expect(Number(deal?.raisedAmount)).toBe(5_000_000);
       expect(deal?.status).toBe(DealStatus.CLOSED);
     });
@@ -495,7 +531,10 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
         },
       });
       kycPendingId = pendingUser.id;
-      kycPendingToken = jwt.sign({ sub: pendingUser.id, email: pendingUser.email });
+      kycPendingToken = jwt.sign({
+        sub: pendingUser.id,
+        email: pendingUser.email,
+      });
 
       // REJECTED : déduit de la règle métier (VERIFIED requiert un document
       // d'identité + PROOF_ADDR tous deux APPROVED) — un utilisateur REJECTED
@@ -513,7 +552,10 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
         },
       });
       kycRejectedId = rejectedUser.id;
-      kycRejectedToken = jwt.sign({ sub: rejectedUser.id, email: rejectedUser.email });
+      kycRejectedToken = jwt.sign({
+        sub: rejectedUser.id,
+        email: rejectedUser.email,
+      });
 
       const verifiedUser = await prisma.user.upsert({
         where: { email: kycVerifiedInvestor.email },
@@ -527,15 +569,25 @@ describe('POST /investments (e2e) — validation métier PE (rôle, ticket min, 
         },
       });
       kycVerifiedId = verifiedUser.id;
-      kycVerifiedToken = jwt.sign({ sub: verifiedUser.id, email: verifiedUser.email });
+      kycVerifiedToken = jwt.sign({
+        sub: verifiedUser.id,
+        email: verifiedUser.email,
+      });
     });
 
     afterAll(async () => {
-      const kycTestUserIds = [kycNoneId, kycPendingId, kycRejectedId, kycVerifiedId];
+      const kycTestUserIds = [
+        kycNoneId,
+        kycPendingId,
+        kycRejectedId,
+        kycVerifiedId,
+      ];
       await prisma.investment
         .deleteMany({ where: { investorId: { in: kycTestUserIds } } })
         .catch(() => undefined);
-      await prisma.user.deleteMany({ where: { id: { in: kycTestUserIds } } }).catch(() => undefined);
+      await prisma.user
+        .deleteMany({ where: { id: { in: kycTestUserIds } } })
+        .catch(() => undefined);
     });
 
     it('retourne 403 Forbidden si kycStatus=NONE, même avec deal OPEN et montant valide', async () => {

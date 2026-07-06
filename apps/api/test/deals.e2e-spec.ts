@@ -94,7 +94,13 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -175,7 +181,7 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
     const privateDoc = await prisma.dealDocument.create({
       data: {
         dealId,
-        name: 'Note d\'information confidentielle',
+        name: "Note d'information confidentielle",
         type: 'offering_memorandum',
         url: 'https://cdn.immovision.io/deals/test/offering-memorandum.pdf',
         isPublic: false,
@@ -187,10 +193,16 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
   afterAll(async () => {
     // onDelete: Cascade sur DealDocument.deal → la suppression du deal
     // suffit à cascader les documents, mais on reste explicite et sûr.
-    await prisma.dealDocument.deleteMany({ where: { dealId } }).catch(() => undefined);
+    await prisma.dealDocument
+      .deleteMany({ where: { dealId } })
+      .catch(() => undefined);
     await prisma.deal.delete({ where: { id: dealId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: investorId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: promoterId } }).catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: investorId } })
+      .catch(() => undefined);
+    await prisma.user
+      .delete({ where: { id: promoterId } })
+      .catch(() => undefined);
     await app.close();
   });
 
@@ -205,7 +217,13 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
       expect(Array.isArray(res.body.documents)).toBe(true);
       expect(res.body.documents).toHaveLength(1);
 
-      type DocumentShape = { id: string; name: string; type: string; url: string; isPublic: boolean };
+      type DocumentShape = {
+        id: string;
+        name: string;
+        type: string;
+        url: string;
+        isPublic: boolean;
+      };
       for (const doc of res.body.documents as DocumentShape[]) {
         expect(doc).toHaveProperty('id');
         expect(doc).toHaveProperty('name');
@@ -221,7 +239,10 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
       const res = await request(app.getHttpServer()).get(`/deals/${dealId}`);
 
       expect(res.status).toBe(200);
-      const documents = (res.body.documents ?? []) as Array<{ id: string; isPublic: boolean }>;
+      const documents = (res.body.documents ?? []) as Array<{
+        id: string;
+        isPublic: boolean;
+      }>;
 
       const privateVisible = documents.filter((doc) => doc.isPublic === false);
       expect(privateVisible).toHaveLength(0);
@@ -233,13 +254,16 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
   });
 
   describe('c. Filtrage des documents privés — investisseur PE_INVESTOR authentifié', () => {
-    it("un investisseur non-admin authentifié ne voit pas non plus les documents privés", async () => {
+    it('un investisseur non-admin authentifié ne voit pas non plus les documents privés', async () => {
       const res = await request(app.getHttpServer())
         .get(`/deals/${dealId}`)
         .set('Authorization', `Bearer ${investorToken}`);
 
       expect(res.status).toBe(200);
-      const documents = (res.body.documents ?? []) as Array<{ id: string; isPublic: boolean }>;
+      const documents = (res.body.documents ?? []) as Array<{
+        id: string;
+        isPublic: boolean;
+      }>;
 
       const privateVisible = documents.filter((doc) => doc.isPublic === false);
       expect(privateVisible).toHaveLength(0);
@@ -272,7 +296,9 @@ describe('GET /deals/:id (e2e) — documents filtrés + scores IA + accès publi
 
   describe('f. Deal inexistant — 404 (comportement réel déjà confirmé, non dupliqué ailleurs)', () => {
     it('retourne 404 pour un UUID valide mais absent en base', async () => {
-      const res = await request(app.getHttpServer()).get(`/deals/${nonExistentUUID}`);
+      const res = await request(app.getHttpServer()).get(
+        `/deals/${nonExistentUUID}`,
+      );
 
       expect(res.status).toBe(404);
     });

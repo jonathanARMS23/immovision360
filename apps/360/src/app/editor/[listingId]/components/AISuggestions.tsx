@@ -260,7 +260,7 @@ export default function AISuggestions({
               Cliquez sur <em style={styles.emptyEm}>Analyser</em> pour obtenir des suggestions IA
             </p>
             <p style={styles.emptyHint}>
-              L'IA identifie les points d'intérêt selon la pièce et l'annonce
+              L’IA identifie les points d’intérêt selon la pièce et l’annonce
             </p>
           </div>
         )}

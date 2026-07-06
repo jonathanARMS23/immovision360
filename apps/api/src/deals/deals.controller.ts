@@ -1,5 +1,18 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UserRole } from '@prisma/client';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -20,7 +33,7 @@ export class DealsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Détail d\'un deal PE' })
+  @ApiOperation({ summary: "Détail d'un deal PE" })
   @ApiParam({ name: 'id', type: String })
   findOne(@Param('id') id: string) {
     return this.dealsService.findOne(id);

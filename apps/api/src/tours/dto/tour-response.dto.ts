@@ -1,5 +1,22 @@
-export type HotspotType = 'PREMIUM' | 'VIEW' | 'INFO' | 'DEFECT' | 'MEASURE' | 'FAVORITE';
-export type RoomType = 'LIVING' | 'BEDROOM' | 'KITCHEN' | 'BATHROOM' | 'DINING' | 'OFFICE' | 'GARDEN' | 'TERRACE' | 'GARAGE' | 'CELLAR' | 'OTHER';
+export type HotspotType =
+  | 'PREMIUM'
+  | 'VIEW'
+  | 'INFO'
+  | 'DEFECT'
+  | 'MEASURE'
+  | 'FAVORITE';
+export type RoomType =
+  | 'LIVING'
+  | 'BEDROOM'
+  | 'KITCHEN'
+  | 'BATHROOM'
+  | 'DINING'
+  | 'OFFICE'
+  | 'GARDEN'
+  | 'TERRACE'
+  | 'GARAGE'
+  | 'CELLAR'
+  | 'OTHER';
 export type TourType = 'PANORAMA' | 'MATTERPORT' | 'R3F' | 'WEBXR';
 export type TourStatus = 'DRAFT' | 'PROCESSING' | 'PUBLISHED' | 'ARCHIVED';
 

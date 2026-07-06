@@ -115,7 +115,7 @@ export function DealCard({ deal }: DealCardProps) {
         </div>
 
         <Btn variant="primary" size="sm" fullWidth>
-          Voir l'opportunité
+          Voir l’opportunité
         </Btn>
       </div>
     </div>

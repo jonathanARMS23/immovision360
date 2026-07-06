@@ -138,6 +138,17 @@ export default function VirtualTour() {
     };
   }
 
+  /* ARIA CHAT (déclaré avant NAVIGATION car goTo/toggleAuto s'en servent) */
+  const addAria = useCallback((html: string) => {
+    setMsgs((p) => [...p, { from: "aria", html }]);
+    setTimeout(() => chatRef.current?.scrollTo({ top: 99999, behavior: "smooth" }), 60);
+  }, []);
+
+  const addError = useCallback((text: string) => {
+    setMsgs((p) => [...p, { from: "error", html: text }]);
+    setTimeout(() => chatRef.current?.scrollTo({ top: 99999, behavior: "smooth" }), 60);
+  }, []);
+
   /* NAVIGATION */
   const goTo = useCallback((idx: RoomIdx, withMsg = true) => {
     setPendingIdx(idx);
@@ -151,7 +162,7 @@ export default function VirtualTour() {
       const m = roomMsgs[idx];
       if (m) setTimeout(() => addAria(m!), 650);
     }
-  }, []);
+  }, [addAria]);
 
   const onTransitionDone = useCallback(() => {
     if (pendingIdx >= 0) {
@@ -229,16 +240,6 @@ export default function VirtualTour() {
   useEffect(() => () => { if (autoTimer.current) clearInterval(autoTimer.current); }, []);
 
   /* ARIA CHAT */
-  const addAria = (html: string) => {
-    setMsgs((p) => [...p, { from: "aria", html }]);
-    setTimeout(() => chatRef.current?.scrollTo({ top: 99999, behavior: "smooth" }), 60);
-  };
-
-  const addError = (text: string) => {
-    setMsgs((p) => [...p, { from: "error", html: text }]);
-    setTimeout(() => chatRef.current?.scrollTo({ top: 99999, behavior: "smooth" }), 60);
-  };
-
   const sendMsg = async () => {
     const text = input.trim();
     if (!text) return;

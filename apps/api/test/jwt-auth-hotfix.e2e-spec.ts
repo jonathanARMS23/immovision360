@@ -7,7 +7,6 @@ import { Prisma } from '@prisma/client';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
-import { HotspotType } from '@prisma/client';
 
 /**
  * Specs TDD — Hotfix validation: JWT Auth Guards on tours endpoints
@@ -47,7 +46,6 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
   let testListingId: string;
   let testTourId: string;
   let testRoomId: string;
-  let testSessionId: string;
   let testHotspotId: string;
 
   beforeAll(async () => {
@@ -56,7 +54,13 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -124,20 +128,19 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
     });
     testRoomId = room.id;
 
-    // Crée une session de test
-    const session = await prisma.tourSession.create({
+    // Crée une session de test (nécessaire en base pour le contexte du test)
+    await prisma.tourSession.create({
       data: {
         tourId: testTourId,
         visitorToken: `token_${Math.random().toString(36).substr(2, 9)}`,
       },
     });
-    testSessionId = session.id;
 
     // Crée un hotspot de test
     const hotspot = await prisma.hotspot.create({
       data: {
         roomId: testRoomId,
-        type: 'INFO' as HotspotType,
+        type: 'INFO',
         position: { lon: 2.3522, lat: 48.8566 },
         title: 'Test Hotspot',
         content: 'Test hotspot content',
@@ -148,16 +151,30 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
 
   afterAll(async () => {
     // Cleanup
-    await prisma.hotspot.deleteMany({ where: { roomId: testRoomId } }).catch(() => undefined);
-    await prisma.room.deleteMany({ where: { tourId: testTourId } }).catch(() => undefined);
-    await prisma.tourSession.deleteMany({ where: { tourId: testTourId } }).catch(() => undefined);
-    await prisma.virtualTour.deleteMany({ where: { id: testTourId } }).catch(() => undefined);
-    await prisma.listing.delete({ where: { id: testListingId } }).catch(() => undefined);
+    await prisma.hotspot
+      .deleteMany({ where: { roomId: testRoomId } })
+      .catch(() => undefined);
+    await prisma.room
+      .deleteMany({ where: { tourId: testTourId } })
+      .catch(() => undefined);
+    await prisma.tourSession
+      .deleteMany({ where: { tourId: testTourId } })
+      .catch(() => undefined);
+    await prisma.virtualTour
+      .deleteMany({ where: { id: testTourId } })
+      .catch(() => undefined);
+    await prisma.listing
+      .delete({ where: { id: testListingId } })
+      .catch(() => undefined);
     await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
     // Clean up owner
-    const owner = await prisma.user.findUnique({ where: { email: 'jwt-listing-owner@immovision.io' } });
+    const owner = await prisma.user.findUnique({
+      where: { email: 'jwt-listing-owner@immovision.io' },
+    });
     if (owner) {
-      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+      await prisma.user
+        .delete({ where: { id: owner.id } })
+        .catch(() => undefined);
     }
     await app.close();
   });
@@ -246,8 +263,9 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
 
     describe('DELETE /tours/hotspots/:id (deleteHotspot)', () => {
       it('retourne 401 Unauthorized sans Bearer token', async () => {
-        const res = await request(app.getHttpServer())
-          .delete(`/tours/hotspots/${testHotspotId}`);
+        const res = await request(app.getHttpServer()).delete(
+          `/tours/hotspots/${testHotspotId}`,
+        );
 
         expect(res.status).toBe(401);
       });
@@ -265,7 +283,7 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
         const tempHotspot = await prisma.hotspot.create({
           data: {
             roomId: testRoomId,
-            type: 'INFO' as HotspotType,
+            type: 'INFO',
             position: { lon: 2.3522, lat: 48.8566 },
             title: 'Temp Hotspot to Delete',
             content: 'Temp content',
@@ -319,8 +337,9 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
 
     describe('GET /tours/listing/:listingId/public (getPublishedTourByListing)', () => {
       it('accepte les appels SANS Bearer token (endpoint public)', async () => {
-        const res = await request(app.getHttpServer())
-          .get(`/tours/listing/${testListingId}/public`);
+        const res = await request(app.getHttpServer()).get(
+          `/tours/listing/${testListingId}/public`,
+        );
 
         // Doit être accessible : 200 (OK) ou 404 (pas trouvé) mais PAS 401
         expect(res.status).not.toBe(401);
@@ -341,16 +360,18 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
 
   describe('Regression checks — No unexpected 401 on other endpoints', () => {
     it('GET /tours/listing/:listingId reste accessible (non protégé)', async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/tours/listing/${testListingId}`);
+      const res = await request(app.getHttpServer()).get(
+        `/tours/listing/${testListingId}`,
+      );
 
       // Doit être accessible : 200 (OK) ou 404 (pas trouvé) mais PAS 401
       expect(res.status).not.toBe(401);
     });
 
     it('GET /tours/:tourId/rooms reste accessible (non protégé)', async () => {
-      const res = await request(app.getHttpServer())
-        .get(`/tours/${testTourId}/rooms`);
+      const res = await request(app.getHttpServer()).get(
+        `/tours/${testTourId}/rooms`,
+      );
 
       // Doit être accessible : 200 (OK) ou 404 (pas trouvé) mais PAS 401
       expect(res.status).not.toBe(401);

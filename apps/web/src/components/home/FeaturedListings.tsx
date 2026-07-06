@@ -44,7 +44,7 @@ export async function FeaturedListings() {
               Biens recommandés
             </h2>
             <p className="text-[var(--color-text-secondary)] mt-1">
-              Notre IA a analysé des milliers d'annonces pour vous
+              Notre IA a analysé des milliers d’annonces pour vous
             </p>
           </div>
           <Link
