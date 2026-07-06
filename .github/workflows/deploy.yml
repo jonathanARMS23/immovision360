@@ -1,0 +1,117 @@
+name: Deploy
+
+# Déploiement de production sur merge vers main (convention projet : feature → dev → staging → main).
+# IMPORTANT : chaque job est NON BLOQUANT tant que ses secrets ne sont pas configurés.
+# Si le token/ID manque, le job détecte l'absence, log un avertissement et se termine
+# en succès (skip propre) au lieu de faire échouer tout le pipeline.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {} # permet un déclenchement manuel depuis l'onglet Actions
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  # ── apps/web → Vercel ────────────────────────────────────
+  deploy-web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Vercel secrets
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_WEB: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID_WEB" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secrets Vercel (web) absents — déploiement web ignoré."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Deploy apps/web to Vercel (production)
+        if: steps.check.outputs.configured == 'true'
+        working-directory: apps/web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_WEB }}
+        run: |
+          npm i -g vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  # ── apps/360 → Vercel ────────────────────────────────────
+  deploy-360:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Vercel secrets
+        id: check
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID_360: ${{ secrets.VERCEL_PROJECT_ID_360 }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID_360" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secrets Vercel (360) absents — déploiement 360 ignoré."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Deploy apps/360 to Vercel (production)
+        if: steps.check.outputs.configured == 'true'
+        working-directory: apps/360
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID_360 }}
+        run: |
+          npm i -g vercel@latest
+          vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          vercel build --prod --token="$VERCEL_TOKEN"
+          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  # ── apps/api → Railway ───────────────────────────────────
+  deploy-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Railway secret
+        id: check
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Secret RAILWAY_TOKEN absent — déploiement api ignoré."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+      - name: Deploy apps/api to Railway
+        if: steps.check.outputs.configured == 'true'
+        uses: bervProject/railway-deploy@main
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+        with:
+          railway_token: ${{ secrets.RAILWAY_TOKEN }}
+          # Le service Railway doit s'appeler "api" (sinon ajuster ou définir RAILWAY_SERVICE).
+          service: ${{ vars.RAILWAY_SERVICE || 'api' }}

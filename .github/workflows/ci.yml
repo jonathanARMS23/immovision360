@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [dev, staging, main]
+  push:
+    branches: [dev]
+
+# Annule les runs obsolètes sur une même PR / branche
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+
+jobs:
+  # ── Détecte quelles apps sont impactées par le diff (path filtering) ──
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+      tour360: ${{ steps.filter.outputs.tour360 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/ci.yml'
+            web:
+              - 'apps/web/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/ci.yml'
+            tour360:
+              - 'apps/360/**'
+              - 'package.json'
+              - 'package-lock.json'
+              - '.github/workflows/ci.yml'
+
+  # ── apps/api — NestJS : lint + build (typecheck via nest build) + tests unitaires ──
+  api:
+    needs: changes
+    if: ${{ needs.changes.outputs.api == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install (workspaces)
+        run: npm ci
+      - name: Prisma generate
+        working-directory: apps/api
+        run: npx prisma generate
+      - name: Lint
+        working-directory: apps/api
+        run: npm run lint
+      - name: Build (typecheck)
+        working-directory: apps/api
+        run: npm run build
+      - name: Unit tests
+        working-directory: apps/api
+        # NB : uniquement les *.spec.ts (tests unitaires, Prisma mocké).
+        # Les e2e (*.e2e-spec.ts) tapent une vraie Supabase distante et ne sont
+        # PAS lancés en CI — voir docs/features/f2-cicd-github-actions.md.
+        run: npm test
+        env:
+          # Prisma Client s'instancie sans se connecter : URL factice suffisante
+          # pour que les tests unitaires (repo mocké) tournent sans DB réelle.
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+          JWT_SECRET: ci-test-secret
+
+  # ── apps/web — Next.js : lint + build (typecheck via next build) + tests Vitest ──
+  web:
+    needs: changes
+    if: ${{ needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install (workspaces)
+        run: npm ci
+      - name: Lint
+        working-directory: apps/web
+        run: npm run lint
+      - name: Unit tests (Vitest)
+        working-directory: apps/web
+        run: npm test
+      - name: Build (typecheck)
+        working-directory: apps/web
+        run: npm run build
+        env:
+          # Placeholders : le build Next ne doit pas dépendre de secrets réels.
+          # Les vraies valeurs sont injectées côté Vercel (dashboard).
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+          NEXT_PUBLIC_MAPBOX_TOKEN: pk.ci-placeholder
+          NEXT_PUBLIC_TOUR360_URL: http://localhost:3002
+
+  # ── apps/360 — Next.js : lint + build (pas de suite de tests à ce stade) ──
+  tour360:
+    needs: changes
+    if: ${{ needs.changes.outputs.tour360 == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+      - name: Install (workspaces)
+        run: npm ci
+      - name: Lint
+        working-directory: apps/360
+        run: npm run lint
+      - name: Build (typecheck)
+        working-directory: apps/360
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  # ── Gate d'agrégation : un seul check requis en branch protection ──
+  # Passe si aucune app n'a changé (jobs skipped) OU si tous les jobs déclenchés
+  # ont réussi. Échoue si l'un d'eux a échoué.
+  ci-ok:
+    needs: [api, web, tour360]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify no job failed
+        run: |
+          results="${{ needs.api.result }} ${{ needs.web.result }} ${{ needs.tour360.result }}"
+          echo "Résultats: $results"
+          for r in $results; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ]; then
+              echo "::error::Un job CI a échoué ($r)"
+              exit 1
+            fi
+          done
+          echo "CI OK"

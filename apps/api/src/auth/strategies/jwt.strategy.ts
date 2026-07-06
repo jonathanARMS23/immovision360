@@ -18,7 +18,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: config.get<string>('JWT_SECRET', 'fallback-secret'),
+      // getOrThrow : échec au boot si JWT_SECRET absent (F4, plus de fallback).
+      secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
     });
   }
 

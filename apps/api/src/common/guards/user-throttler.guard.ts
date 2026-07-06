@@ -46,10 +46,9 @@ export class UserThrottlerGuard extends ThrottlerGuard {
 
       if (token) {
         try {
-          const secret = this.configService.get<string>(
-            'JWT_SECRET',
-            'fallback-secret',
-          );
+          // getOrThrow : cohérent avec le boot (F4) — JWT_SECRET garanti présent
+          // au démarrage, plus de fallback 'fallback-secret'.
+          const secret = this.configService.getOrThrow<string>('JWT_SECRET');
           const payload = this.jwtService.verify<JwtPayload>(token, { secret });
           if (payload?.sub) {
             return Promise.resolve(`user:${payload.sub}`);
