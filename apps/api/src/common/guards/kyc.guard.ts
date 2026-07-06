@@ -31,7 +31,9 @@ export class KycGuard implements CanActivate {
       : null;
 
     if (!user || user.kycStatus !== KycStatus.VERIFIED) {
-      throw new ForbiddenException('Vérification KYC requise pour cette action');
+      throw new ForbiddenException(
+        'Vérification KYC requise pour cette action',
+      );
     }
 
     return true;

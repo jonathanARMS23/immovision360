@@ -6,6 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import { UserRole, KycStatus, KycDocType, KycDocStatus } from '@prisma/client';
 import { AppModule } from './../src/app.module';
 import { PrismaService } from './../src/prisma/prisma.service';
+import { StorageService } from './../src/storage/storage.service';
 import { JwtService } from '@nestjs/jwt';
 
 /**
@@ -72,7 +73,10 @@ describe('KYC (e2e)', () => {
     const passwordHash = await bcrypt.hash('Password123!', 12);
     const user = await prisma.user.upsert({
       where: { email: params.email },
-      update: { role: params.role, kycStatus: params.kycStatus ?? KycStatus.NONE },
+      update: {
+        role: params.role,
+        kycStatus: params.kycStatus ?? KycStatus.NONE,
+      },
       create: {
         email: params.email,
         passwordHash,
@@ -97,13 +101,35 @@ describe('KYC (e2e)', () => {
   const createdUserIds: string[] = [];
   const createdDocumentIds: string[] = [];
 
+  // StorageService mocké : aucun appel réseau à Supabase Storage. On vérifie le
+  // câblage controller->service->DB et la persistance de storagePath.
+  const uploadedPaths: string[] = [];
+  const storageMock = {
+    upload: jest.fn(async (params: { path: string }) => {
+      uploadedPaths.push(params.path);
+      return { path: params.path };
+    }),
+    createSignedUrl: jest.fn(async () => 'https://signed.example/kyc-doc'),
+    getPublicUrl: jest.fn(() => 'https://pub.example/x'),
+    remove: jest.fn(async () => undefined),
+  };
+
   beforeAll(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(StorageService)
+      .useValue(storageMock)
+      .compile();
 
     app = moduleFixture.createNestApplication();
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, forbidNonWhitelisted: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        forbidNonWhitelisted: true,
+      }),
+    );
     await app.init();
 
     prisma = moduleFixture.get(PrismaService);
@@ -147,10 +173,16 @@ describe('KYC (e2e)', () => {
 
   afterAll(async () => {
     if (createdDocumentIds.length > 0) {
-      await prisma.kycDocument.deleteMany({ where: { id: { in: createdDocumentIds } } }).catch(() => undefined);
+      await prisma.kycDocument
+        .deleteMany({ where: { id: { in: createdDocumentIds } } })
+        .catch(() => undefined);
     }
-    await prisma.kycDocument.deleteMany({ where: { userId: { in: createdUserIds } } }).catch(() => undefined);
-    await prisma.user.deleteMany({ where: { id: { in: createdUserIds } } }).catch(() => undefined);
+    await prisma.kycDocument
+      .deleteMany({ where: { userId: { in: createdUserIds } } })
+      .catch(() => undefined);
+    await prisma.user
+      .deleteMany({ where: { id: { in: createdUserIds } } })
+      .catch(() => undefined);
     await app.close();
   });
 
@@ -161,12 +193,15 @@ describe('KYC (e2e)', () => {
     it('retourne 401 Unauthorized sans Bearer token', async () => {
       const res = await request(app.getHttpServer())
         .post('/kyc/documents')
-        .send({ type: KycDocType.ID_CARD, fileUrl: 'https://storage.example.com/id-card.png' });
+        .send({
+          type: KycDocType.ID_CARD,
+          fileUrl: 'https://storage.example.com/id-card.png',
+        });
 
       expect(res.status).toBe(401);
     });
 
-    it('retourne 201 et crée un KycDocument PENDING pour l\'utilisateur authentifié (userId dérivé du JWT, pas du body)', async () => {
+    it("retourne 201 et crée un KycDocument PENDING pour l'utilisateur authentifié (userId dérivé du JWT, pas du body)", async () => {
       const res = await request(app.getHttpServer())
         .post('/kyc/documents')
         .set('Authorization', `Bearer ${userA.token}`)
@@ -181,9 +216,11 @@ describe('KYC (e2e)', () => {
 
       const createdId = (res.body as { id?: string }).id;
       expect(typeof createdId).toBe('string');
-      if (createdId) createdDocumentIds.push(createdId as string);
+      if (createdId) createdDocumentIds.push(createdId);
 
-      const docInDb = await prisma.kycDocument.findUnique({ where: { id: createdId } });
+      const docInDb = await prisma.kycDocument.findUnique({
+        where: { id: createdId },
+      });
       expect(docInDb).not.toBeNull();
       expect(docInDb?.userId).toBe(userA.id);
       expect(docInDb?.userId).not.toBe(userB.id);
@@ -206,53 +243,58 @@ describe('KYC (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/kyc/documents')
         .set('Authorization', `Bearer ${fresh.token}`)
-        .send({ type: KycDocType.PROOF_ADDR, fileUrl: 'https://storage.example.com/proof-addr.png' });
+        .send({
+          type: KycDocType.PROOF_ADDR,
+          fileUrl: 'https://storage.example.com/proof-addr.png',
+        });
 
       expect(res.status).toBe(201);
       const createdId = (res.body as { id?: string }).id;
-      if (createdId) createdDocumentIds.push(createdId as string);
+      if (createdId) createdDocumentIds.push(createdId);
 
       const after = await prisma.user.findUnique({ where: { id: fresh.id } });
       expect(after?.kycStatus).toBe(KycStatus.PENDING);
     });
 
-    it(
-      // Ambiguïté documentée : la consigne métier ne précise pas explicitement
-      // ce qui doit se passer si un utilisateur DÉJÀ VERIFIED soumet un
-      // nouveau document (ex: renouvellement d'une pièce d'identité expirée).
-      // Décision retenue ici : kycStatus VERIFIED ne doit PAS régresser
-      // automatiquement à PENDING sur simple soumission d'un document
-      // additionnel — seule une action de review explicite (REJECTED sur un
-      // document déjà APPROVED, ou expiration) devrait pouvoir faire perdre
-      // le statut VERIFIED. Rationale : un investisseur déjà validé ne doit
-      // pas perdre sa capacité à investir simplement parce qu'il met à jour
-      // un justificatif de manière proactive — cela créerait une régression
-      // d'UX pénalisante et une surface d'attaque (un tiers pourrait
-      // temporairement "bloquer" un investisseur VERIFIED en lui faisant
-      // soumettre un document, si un attaquant avait accès à son compte).
-      "ne fait PAS repasser à PENDING un utilisateur déjà VERIFIED qui soumet un nouveau document",
-      async () => {
-        const verifiedUser = await createTestUser({
-          email: 'kyc-already-verified@immovision.io',
-          fullName: 'Kyc Already Verified',
-          role: UserRole.PE_INVESTOR,
-          kycStatus: KycStatus.VERIFIED,
+    it(// Ambiguïté documentée : la consigne métier ne précise pas explicitement
+    // ce qui doit se passer si un utilisateur DÉJÀ VERIFIED soumet un
+    // nouveau document (ex: renouvellement d'une pièce d'identité expirée).
+    // Décision retenue ici : kycStatus VERIFIED ne doit PAS régresser
+    // automatiquement à PENDING sur simple soumission d'un document
+    // additionnel — seule une action de review explicite (REJECTED sur un
+    // document déjà APPROVED, ou expiration) devrait pouvoir faire perdre
+    // le statut VERIFIED. Rationale : un investisseur déjà validé ne doit
+    // pas perdre sa capacité à investir simplement parce qu'il met à jour
+    // un justificatif de manière proactive — cela créerait une régression
+    // d'UX pénalisante et une surface d'attaque (un tiers pourrait
+    // temporairement "bloquer" un investisseur VERIFIED en lui faisant
+    // soumettre un document, si un attaquant avait accès à son compte).
+    'ne fait PAS repasser à PENDING un utilisateur déjà VERIFIED qui soumet un nouveau document', async () => {
+      const verifiedUser = await createTestUser({
+        email: 'kyc-already-verified@immovision.io',
+        fullName: 'Kyc Already Verified',
+        role: UserRole.PE_INVESTOR,
+        kycStatus: KycStatus.VERIFIED,
+      });
+      createdUserIds.push(verifiedUser.id);
+
+      const res = await request(app.getHttpServer())
+        .post('/kyc/documents')
+        .set('Authorization', `Bearer ${verifiedUser.token}`)
+        .send({
+          type: KycDocType.BANK_STMT,
+          fileUrl: 'https://storage.example.com/bank-stmt.png',
         });
-        createdUserIds.push(verifiedUser.id);
 
-        const res = await request(app.getHttpServer())
-          .post('/kyc/documents')
-          .set('Authorization', `Bearer ${verifiedUser.token}`)
-          .send({ type: KycDocType.BANK_STMT, fileUrl: 'https://storage.example.com/bank-stmt.png' });
+      expect(res.status).toBe(201);
+      const createdId = (res.body as { id?: string }).id;
+      if (createdId) createdDocumentIds.push(createdId);
 
-        expect(res.status).toBe(201);
-        const createdId = (res.body as { id?: string }).id;
-        if (createdId) createdDocumentIds.push(createdId as string);
-
-        const after = await prisma.user.findUnique({ where: { id: verifiedUser.id } });
-        expect(after?.kycStatus).toBe(KycStatus.VERIFIED);
-      },
-    );
+      const after = await prisma.user.findUnique({
+        where: { id: verifiedUser.id },
+      });
+      expect(after?.kycStatus).toBe(KycStatus.VERIFIED);
+    });
 
     it('retourne 400 Bad Request si type est manquant', async () => {
       const res = await request(app.getHttpServer())
@@ -276,7 +318,102 @@ describe('KYC (e2e)', () => {
       const res = await request(app.getHttpServer())
         .post('/kyc/documents')
         .set('Authorization', `Bearer ${userA.token}`)
-        .send({ type: 'DRIVER_LICENSE', fileUrl: 'https://storage.example.com/doc.png' });
+        .send({
+          type: 'DRIVER_LICENSE',
+          fileUrl: 'https://storage.example.com/doc.png',
+        });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
+  // =========================================================================
+  // POST /kyc/documents/upload (upload réel vers bucket privé)
+  // =========================================================================
+  describe('POST /kyc/documents/upload', () => {
+    // `FileTypeValidator` (NestJS 11) valide par magic numbers via `file-type`,
+    // pas par le mimetype déclaré par le client (plus robuste). On fournit donc
+    // un vrai PNG 1×1 (signature 89 50 4E 47) que file-type reconnaît.
+    const validPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+
+    it('retourne 401 Unauthorized sans Bearer token', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/kyc/documents/upload')
+        .field('type', KycDocType.ID_CARD)
+        .attach('file', validPng, {
+          filename: 'id.png',
+          contentType: 'image/png',
+        });
+
+      expect(res.status).toBe(401);
+    });
+
+    it('retourne 201, uploade dans le bucket privé, persiste storagePath et renvoie une URL signée', async () => {
+      const uploader = await createTestUser({
+        email: 'kyc-upload-user@immovision.io',
+        fullName: 'Kyc Upload User',
+        role: UserRole.PE_INVESTOR,
+        kycStatus: KycStatus.NONE,
+      });
+      createdUserIds.push(uploader.id);
+
+      const res = await request(app.getHttpServer())
+        .post('/kyc/documents/upload')
+        .set('Authorization', `Bearer ${uploader.token}`)
+        .field('type', KycDocType.ID_CARD)
+        .attach('file', validPng, {
+          filename: 'id.png',
+          contentType: 'image/png',
+        });
+
+      expect(res.status).toBe(201);
+      const body = res.body as {
+        id?: string;
+        signedUrl?: string;
+        storagePath?: string;
+      };
+      expect(typeof body.id).toBe('string');
+      expect(body.signedUrl).toBe('https://signed.example/kyc-doc');
+      // storagePath est un détail interne, jamais exposé dans la réponse.
+      expect(body).not.toHaveProperty('storagePath');
+      if (body.id) createdDocumentIds.push(body.id);
+
+      const docInDb = await prisma.kycDocument.findUnique({
+        where: { id: body.id },
+      });
+      expect(docInDb?.status).toBe(KycDocStatus.PENDING);
+      expect(docInDb?.storagePath).toEqual(
+        expect.stringContaining(uploader.id),
+      );
+
+      // Première soumission : NONE -> PENDING.
+      const after = await prisma.user.findUnique({
+        where: { id: uploader.id },
+      });
+      expect(after?.kycStatus).toBe(KycStatus.PENDING);
+    });
+
+    it("retourne 400 si aucun fichier n'est fourni", async () => {
+      const res = await request(app.getHttpServer())
+        .post('/kyc/documents/upload')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .field('type', KycDocType.ID_CARD);
+
+      expect(res.status).toBe(400);
+    });
+
+    it('retourne 400 si le type MIME du fichier est refusé', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/kyc/documents/upload')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .field('type', KycDocType.ID_CARD)
+        .attach('file', Buffer.from('hello'), {
+          filename: 'note.txt',
+          contentType: 'text/plain',
+        });
 
       expect(res.status).toBe(400);
     });
@@ -334,13 +471,48 @@ describe('KYC (e2e)', () => {
 
       expect(res.status).toBe(200);
 
-      const body = res.body as { kycStatus?: string; documents?: Array<{ id: string; userId?: string }> };
+      const body = res.body as {
+        kycStatus?: string;
+        documents?: Array<{ id: string; userId?: string }>;
+      };
       expect(body.kycStatus).toBe(KycStatus.PENDING);
       expect(Array.isArray(body.documents)).toBe(true);
 
       const returnedIds = (body.documents ?? []).map((d) => d.id);
       expect(returnedIds).toContain(ownerDoc.id);
       expect(returnedIds).not.toContain(strangerDoc.id);
+    });
+
+    it("n'expose PAS reviewedBy (id admin, donnée interne AML) à l'investisseur", async () => {
+      const owner = await createTestUser({
+        email: 'kyc-status-no-reviewedby@immovision.io',
+        fullName: 'Kyc Status No ReviewedBy',
+        role: UserRole.PE_INVESTOR,
+        kycStatus: KycStatus.VERIFIED,
+      });
+      createdUserIds.push(owner.id);
+
+      const reviewedDoc = await prisma.kycDocument.create({
+        data: {
+          userId: owner.id,
+          type: KycDocType.ID_CARD,
+          fileUrl: 'https://storage.example.com/reviewed-doc.png',
+          status: KycDocStatus.APPROVED,
+          reviewedAt: new Date(),
+          reviewedBy: adminUser.id,
+        },
+      });
+      createdDocumentIds.push(reviewedDoc.id);
+
+      const res = await request(app.getHttpServer())
+        .get('/kyc/status')
+        .set('Authorization', `Bearer ${owner.token}`);
+
+      expect(res.status).toBe(200);
+      const body = res.body as { documents?: Array<Record<string, unknown>> };
+      const doc = (body.documents ?? []).find((d) => d.id === reviewedDoc.id);
+      expect(doc).toBeDefined();
+      expect(doc).not.toHaveProperty('reviewedBy');
     });
   });
 
@@ -403,8 +575,17 @@ describe('KYC (e2e)', () => {
 
       expect(res.status).toBe(200);
 
-      const docInDb = await prisma.kycDocument.findUnique({ where: { id: doc.id } });
+      // Traçabilité admin (AML/LCB-FT) : reviewedBy renseigné avec l'id de
+      // l'admin authentifié, exposé dans la réponse et persisté en base.
+      expect((res.body as { reviewedBy?: string }).reviewedBy).toBe(
+        adminUser.id,
+      );
+
+      const docInDb = await prisma.kycDocument.findUnique({
+        where: { id: doc.id },
+      });
       expect(docInDb?.status).toBe(KycDocStatus.APPROVED);
+      expect(docInDb?.reviewedBy).toBe(adminUser.id);
     });
 
     it('retourne 200 et un ADMIN peut passer un document à REJECTED', async () => {
@@ -425,11 +606,37 @@ describe('KYC (e2e)', () => {
 
       expect(res.status).toBe(200);
 
-      const docInDb = await prisma.kycDocument.findUnique({ where: { id: doc.id } });
+      // reviewedBy renseigné aussi sur un refus explicite.
+      expect((res.body as { reviewedBy?: string }).reviewedBy).toBe(
+        adminUser.id,
+      );
+
+      const docInDb = await prisma.kycDocument.findUnique({
+        where: { id: doc.id },
+      });
       expect(docInDb?.status).toBe(KycDocStatus.REJECTED);
+      expect(docInDb?.reviewedBy).toBe(adminUser.id);
     });
 
-    it('retourne 404 Not Found si l\'id de document n\'existe pas', async () => {
+    it('un document jamais review a reviewedBy null (défaut, aucune trace admin)', async () => {
+      const doc = await prisma.kycDocument.create({
+        data: {
+          userId: reviewSubject.id,
+          type: KycDocType.ID_CARD,
+          fileUrl: 'https://storage.example.com/never-reviewed.png',
+          status: KycDocStatus.PENDING,
+        },
+      });
+      createdDocumentIds.push(doc.id);
+
+      const docInDb = await prisma.kycDocument.findUnique({
+        where: { id: doc.id },
+      });
+      expect(docInDb?.reviewedBy).toBeNull();
+      expect(docInDb?.reviewedAt).toBeNull();
+    });
+
+    it("retourne 404 Not Found si l'id de document n'existe pas", async () => {
       const nonExistentDocId = '9f8b6e2a-1c3d-4e5f-8a7b-0c1d2e3f4a5b';
 
       const res = await request(app.getHttpServer())
@@ -462,7 +669,7 @@ describe('KYC (e2e)', () => {
     describe('Scénario complet — complétion kycStatus VERIFIED', () => {
       it(
         "kycStatus reste non-VERIFIED tant qu'un seul des deux documents requis " +
-          "(identité + PROOF_ADDR) est APPROVED, puis devient VERIFIED quand les deux le sont",
+          '(identité + PROOF_ADDR) est APPROVED, puis devient VERIFIED quand les deux le sont',
         async () => {
           const candidate = await createTestUser({
             email: 'kyc-completion-candidate@immovision.io',
@@ -500,7 +707,9 @@ describe('KYC (e2e)', () => {
 
           expect(res1.status).toBe(200);
 
-          const afterFirstApproval = await prisma.user.findUnique({ where: { id: candidate.id } });
+          const afterFirstApproval = await prisma.user.findUnique({
+            where: { id: candidate.id },
+          });
           expect(afterFirstApproval?.kycStatus).not.toBe(KycStatus.VERIFIED);
 
           // Approuve ensuite PROOF_ADDR → kycStatus doit devenir VERIFIED.
@@ -511,12 +720,14 @@ describe('KYC (e2e)', () => {
 
           expect(res2.status).toBe(200);
 
-          const afterSecondApproval = await prisma.user.findUnique({ where: { id: candidate.id } });
+          const afterSecondApproval = await prisma.user.findUnique({
+            where: { id: candidate.id },
+          });
           expect(afterSecondApproval?.kycStatus).toBe(KycStatus.VERIFIED);
         },
       );
 
-      it("kycStatus ne passe PAS à VERIFIED si seul un ID_CARD est APPROVED (sans PROOF_ADDR)", async () => {
+      it('kycStatus ne passe PAS à VERIFIED si seul un ID_CARD est APPROVED (sans PROOF_ADDR)', async () => {
         const soloCandidate = await createTestUser({
           email: 'kyc-solo-id-card@immovision.io',
           fullName: 'Kyc Solo Id Card',
@@ -542,7 +753,9 @@ describe('KYC (e2e)', () => {
 
         expect(res.status).toBe(200);
 
-        const after = await prisma.user.findUnique({ where: { id: soloCandidate.id } });
+        const after = await prisma.user.findUnique({
+          where: { id: soloCandidate.id },
+        });
         expect(after?.kycStatus).not.toBe(KycStatus.VERIFIED);
       });
     });

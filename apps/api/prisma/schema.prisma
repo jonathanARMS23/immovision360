@@ -89,6 +89,14 @@ enum LeadStatus {
   @@schema("marketplace")
 }
 
+enum LeadSource {
+  CONTACT
+  OFFER
+  ESTIMATE
+
+  @@schema("marketplace")
+}
+
 enum NotifType {
   NEW_LEAD
   MESSAGE
@@ -241,7 +249,8 @@ model User {
   notifications      Notification[]
   investments        Investment[]
   portfolioSnapshots PortfolioSnapshot[]
-  kycDocuments       KycDocument[]
+  kycDocuments       KycDocument[]       @relation("KycOwner")
+  reviewedKycDocs    KycDocument[]       @relation("KycReviewer")
   tourSessions       TourSession[]
   searchLogs         SearchLog[]
 
@@ -260,6 +269,11 @@ model AgentProfile {
   rating          Decimal? @db.Decimal(3, 2)
   reviewCount     Int      @default(0)
   listingCount    Int      @default(0)
+  // Nombre de ventes réalisées (distinct de listingCount = biens publiés). B8.
+  salesCount      Int      @default(0)
+  // Délai de réponse moyen aux leads, en minutes. Null = pas encore de donnée
+  // (affichage masqué côté UI, jamais de valeur factice). B8.
+  avgResponseMinutes Int?
   isVerifiedPro   Boolean  @default(false)
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -381,19 +395,31 @@ model SavedListing {
 
 model ContactRequest {
   id        String     @id @default(uuid())
-  listingId String
+  // Optionnel : un lead d'estimation (E1 — /estimate) n'est rattaché à AUCUN
+  // bien existant (saisie ad hoc). Null dans ce cas ; renseigné pour les leads
+  // liés à une annonce (contact/offre).
+  listingId String?
   userId    String?
   name      String
   email     String
   phone     String?
   message   String?
+  // Montant proposé lorsque le lead est une offre d'achat (B7 — formulaire
+  // d'offre inline). Null pour un simple contact/demande d'info.
+  offerAmount Decimal? @db.Decimal(15, 2)
+  // Typage du lead pour le routing agent (E1). CONTACT par défaut (rétro-compat
+  // avec les leads existants), OFFER pour B7, ESTIMATE pour la lead-gen /estimate.
+  source    LeadSource @default(CONTACT)
+  // Contexte libre du lead (E1) : caractéristiques saisies + estimation calculée.
+  metadata  Json?
   status    LeadStatus @default(NEW)
   createdAt DateTime   @default(now())
 
-  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
-  user    User?   @relation(fields: [userId], references: [id])
+  listing Listing? @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user    User?    @relation(fields: [userId], references: [id])
 
   @@index([listingId])
+  @@index([source])
   @@map("contact_requests")
   @@schema("marketplace")
 }
@@ -549,14 +575,18 @@ model KycDocument {
   type          KycDocType
   status        KycDocStatus @default(PENDING)
   fileUrl       String
+  storagePath   String?
   onfidoCheckId String?
   reviewedAt    DateTime?
+  reviewedBy    String?
   expiresAt     DateTime?
   createdAt     DateTime     @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user     User  @relation("KycOwner", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer User? @relation("KycReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([reviewedBy])
   @@map("kyc_documents")
   @@schema("pe")
 }
