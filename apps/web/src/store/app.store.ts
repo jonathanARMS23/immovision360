@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import { listingsApi } from '@/lib/api';
-import type { SearchFilters, ViewMode } from '@/types';
+import type { SearchFilters, ViewMode, ParsedSearchQuery } from '@/types';
 
 interface AuthUser {
   id: string;
@@ -13,16 +13,27 @@ interface AuthUser {
 
 interface AppState {
   searchFilters: SearchFilters;
+  /** Filtres NLP détectés pour la dernière requête (chips). `null` = pas de requête. */
+  parsedFilters: ParsedSearchQuery | null;
   viewMode: ViewMode;
   favoriteIds: Set<string>;
   user: AuthUser | null;
   setSearchFilters: (filters: Partial<SearchFilters>) => void;
+  setParsedFilters: (parsed: ParsedSearchQuery | null) => void;
   setViewMode: (mode: ViewMode) => void;
   toggleFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
   setUser: (user: AuthUser | null) => void;
   hydrateFavorites: () => Promise<void>;
+  hydrateViewMode: () => void;
   logout: () => void;
+}
+
+const VIEW_MODE_STORAGE_KEY = 'iv_view_mode';
+const VIEW_MODES: readonly ViewMode[] = ['split', 'list', 'map'];
+
+function isViewMode(value: string | null): value is ViewMode {
+  return value !== null && (VIEW_MODES as readonly string[]).includes(value);
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -34,6 +45,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     roomsMin: 0,
     sort: 'relevance',
   },
+  parsedFilters: null,
   viewMode: 'split',
   favoriteIds: new Set<string>(),
   user: null,
@@ -43,7 +55,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       searchFilters: { ...state.searchFilters, ...filters },
     })),
 
-  setViewMode: (mode) => set({ viewMode: mode }),
+  setParsedFilters: (parsed) => set({ parsedFilters: parsed }),
+
+  setViewMode: (mode) => {
+    // Persist the chosen view so it survives reloads. localStorage (not the
+    // querystring) is used deliberately: it avoids wrapping the client page in
+    // a Suspense boundary for `useSearchParams` (Next 15 CSR-bailout) while
+    // still surviving reloads. Mirrors the `iv_token` pattern already used here.
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(VIEW_MODE_STORAGE_KEY, mode);
+      } catch {
+        // Storage unavailable (private mode / quota) — keep in-memory state only.
+      }
+    }
+    set({ viewMode: mode });
+  },
 
   toggleFavorite: (id) => {
     const { user, favoriteIds } = get();
@@ -81,6 +108,16 @@ export const useAppStore = create<AppState>((set, get) => ({
       set({ favoriteIds: new Set(saved.map((listing) => listing.id)) });
     } catch {
       // Silent failure — favorites stay as-is (e.g. optimistic local state)
+    }
+  },
+
+  hydrateViewMode: () => {
+    if (typeof window === 'undefined') return;
+    try {
+      const stored = localStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      if (isViewMode(stored)) set({ viewMode: stored });
+    } catch {
+      // Storage unavailable — keep the default view mode.
     }
   },
 

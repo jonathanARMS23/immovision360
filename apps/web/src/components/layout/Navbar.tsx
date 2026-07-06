@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { Sun, Moon, Menu, X, Building2, LogOut, User } from 'lucide-react';
+import { Sun, Moon, Menu, X, Building2, LogOut, User, Heart } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Btn } from '@/components/ui';
 import { useAppStore } from '@/store/app.store';
@@ -15,11 +15,17 @@ export function Navbar() {
   const [authModal, setAuthModal] = useState<'login' | 'register' | null>(null);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  // `mounted` sans setState-in-effect : le rendu serveur renvoie false, le client
+  // true après hydratation (évite le mismatch de thème). getSnapshot=true côté
+  // client, getServerSnapshot=false.
+  const mounted = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const { user, logout } = useAppStore();
 
   useEffect(() => {
-    setMounted(true);
     const onScroll = () => setScrolled(window.scrollY > 60);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -27,7 +33,7 @@ export function Navbar() {
 
   const navLinks = [
     { href: '/search', label: 'Rechercher' },
-    { href: '/search?type=estimer', label: 'Estimer' },
+    { href: '/estimate', label: 'Estimer' },
     { href: '/pe', label: 'Investir PE' },
     { href: '/search?type=agents', label: 'Agents' },
   ];
@@ -127,6 +133,12 @@ export function Navbar() {
                         <p className="text-xs truncate" style={{ color: 'var(--color-text-tertiary)' }}>{user.email}</p>
                       </div>
                       <div className="py-1">
+                        <Link href="/favorites" className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-subtle)] transition-colors"
+                          style={{ color: 'var(--color-text-secondary)' }}
+                          onClick={() => setUserMenuOpen(false)}>
+                          <Heart className="w-4 h-4" />
+                          Mes favoris
+                        </Link>
                         <Link href="/pe" className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-[var(--color-surface-subtle)] transition-colors"
                           style={{ color: 'var(--color-text-secondary)' }}
                           onClick={() => setUserMenuOpen(false)}>

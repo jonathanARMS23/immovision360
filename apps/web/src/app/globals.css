@@ -307,3 +307,30 @@ input[type="range"]::-webkit-slider-thumb {
   border: 2px solid white;
   box-shadow: var(--shadow-sm);
 }
+
+/* ─── Reduced motion (DesignSpecs §2.10 / ROADMAP #17 · Epic B11) ─────────────
+ * Respect the OS-level "reduce motion" preference. We neutralise every
+ * decorative animation/transition rather than remove them outright: durations
+ * collapse to ~0 and looping animations run a single frame, so elements land on
+ * their FINAL state (opacity 1, no offset) and stay usable — the content is
+ * never left mid-fade or invisible. Spinners/pulses stop moving but remain
+ * visible. Smooth scrolling reverts to instant jumps.
+ * JS-driven motion is handled at the component level via
+ * `window.matchMedia('(prefers-reduced-motion: reduce)')` (see PhotoLightbox).
+ * ─────────────────────────────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

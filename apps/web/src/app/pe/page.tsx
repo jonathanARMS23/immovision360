@@ -1,15 +1,15 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   LayoutDashboard, TrendingUp, FileText, Settings,
   ArrowLeft, ChevronDown, ChevronUp, Building2,
-  Calendar, DollarSign, BarChart3, Users, Bell, CheckCircle2
+  DollarSign, BarChart3, Users, Bell, CheckCircle2
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { DealCard } from '@/components/deals/DealCard';
-import { Badge, Btn } from '@/components/ui';
+import { Badge, Btn, EmptyState } from '@/components/ui';
 import { cn, formatNumber } from '@/lib/utils';
 import {
   dealsApi,
@@ -128,9 +128,13 @@ export default function PEDashboard() {
   const [kycSubmitting, setKycSubmitting] = useState(false);
   const [kycError, setKycError] = useState('');
 
-  useEffect(() => {
+  const fetchDeals = useCallback(() => {
     dealsApi.getAll().then(setDeals).catch(() => setDeals(DEALS));
   }, []);
+
+  useEffect(() => {
+    fetchDeals();
+  }, [fetchDeals]);
 
   const refetchKyc = () =>
     kycApi
@@ -277,7 +281,7 @@ export default function PEDashboard() {
           </div>
           <Link href="/" className="mt-2 flex items-center gap-2 px-2 py-2 rounded-lg text-xs text-[var(--color-text-tertiary)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] transition-colors">
             <ArrowLeft className="w-3.5 h-3.5" />
-            Retour à l'accueil
+            Retour à l’accueil
           </Link>
         </div>
       </aside>
@@ -542,10 +546,13 @@ export default function PEDashboard() {
                 <h3 className="font-semibold text-[var(--color-text-primary)]">Mes investissements</h3>
               </div>
               {!loadingDashboard && investments.length === 0 ? (
-                <div className="py-12 text-center">
-                  <BarChart3 className="w-8 h-8 mx-auto mb-2 text-[var(--color-text-tertiary)]" />
-                  <p className="text-sm text-[var(--color-text-secondary)]">Aucun investissement pour l&apos;instant</p>
-                </div>
+                <EmptyState
+                  size="sm"
+                  illustration="portfolio"
+                  title="Votre portefeuille est vide"
+                  description="Vous n’avez pas encore investi. Explorez les opportunités du deal flow pour constituer votre portefeuille."
+                  action={{ label: 'Explorer les opportunités', onClick: () => setActiveNav('deals') }}
+                />
               ) : (
               <div className="divide-y divide-[var(--color-border-default)]">
                 {investments.map((inv) => (
@@ -611,7 +618,7 @@ export default function PEDashboard() {
                             <p className="text-sm font-semibold text-[var(--color-success)]">+{formatNumber(inv.currentValue - inv.invested)} €</p>
                           </div>
                           <div>
-                            <p className="text-xs text-[var(--color-text-tertiary)]">Date d'entrée</p>
+                            <p className="text-xs text-[var(--color-text-tertiary)]">Date d’entrée</p>
                             <p className="text-sm font-semibold text-[var(--color-text-primary)]">{inv.date}</p>
                           </div>
                         </div>
@@ -631,11 +638,25 @@ export default function PEDashboard() {
                 <h3 className="font-semibold text-[var(--color-text-primary)]">Nouvelles opportunités</h3>
                 <Badge variant="goldLight" size="sm">{deals.length} deals disponibles</Badge>
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {deals.map((deal) => (
-                  <DealCard key={deal.id} deal={deal} />
-                ))}
-              </div>
+              {deals.length === 0 ? (
+                <div
+                  className="rounded-[var(--radius-lg)] border border-[var(--color-border-default)]"
+                  style={{ background: 'var(--color-bg-elevated)' }}
+                >
+                  <EmptyState
+                    illustration="deals"
+                    title="Aucun deal disponible"
+                    description="Aucune opportunité n’est ouverte à la souscription pour le moment. De nouveaux deals sont ajoutés régulièrement — revenez bientôt."
+                    action={{ label: 'Actualiser', onClick: fetchDeals }}
+                  />
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {deals.map((deal) => (
+                    <DealCard key={deal.id} deal={deal} />
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

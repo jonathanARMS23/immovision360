@@ -6,6 +6,7 @@ import { Heart, BedDouble, Square, Zap } from 'lucide-react';
 import { cn, formatPrice, DPE_COLORS, scoreColor } from '@/lib/utils';
 import { Badge } from '@/components/ui';
 import { useAppStore } from '@/store/app.store';
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import type { Listing } from '@/types';
 
 interface ListingCardProps {
@@ -17,17 +18,24 @@ export function ListingCard({ listing, className }: ListingCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
   const [hovered, setHovered] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const { toggleFavorite, isFavorite } = useAppStore();
   const fav = isFavorite(listing.id);
 
-  const onMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const el = cardRef.current;
-    if (!el) return;
-    const { left, top, width, height } = el.getBoundingClientRect();
-    const x = (e.clientX - left) / width - 0.5;
-    const y = (e.clientY - top) / height - 0.5;
-    setTilt({ x: y * 8, y: -x * 8 });
-  }, []);
+  const onMouseMove = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      // Respect prefers-reduced-motion: skip the 3D tilt entirely (the global
+      // CSS override only neutralises transition duration, not the JS transform).
+      if (reducedMotion) return;
+      const el = cardRef.current;
+      if (!el) return;
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const x = (e.clientX - left) / width - 0.5;
+      const y = (e.clientY - top) / height - 0.5;
+      setTilt({ x: y * 8, y: -x * 8 });
+    },
+    [reducedMotion]
+  );
 
   const onMouseLeave = useCallback(() => {
     setTilt({ x: 0, y: 0 });
@@ -42,6 +50,7 @@ export function ListingCard({ listing, className }: ListingCardProps) {
     <Link href={`/listings/${listing.id}`} className={cn('block', className)}>
       <div
         ref={cardRef}
+        data-testid="listing-tilt"
         onMouseMove={onMouseMove}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={onMouseLeave}

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 import type { ListingsMapProps } from '../MapboxListingsMap';
 
 /**
@@ -35,6 +35,7 @@ interface MockMapboxMap {
   getSource: ReturnType<typeof vi.fn>;
   getLayer: ReturnType<typeof vi.fn>;
   setStyle: ReturnType<typeof vi.fn>;
+  setLayoutProperty: ReturnType<typeof vi.fn>;
   remove: ReturnType<typeof vi.fn>;
   addControl: ReturnType<typeof vi.fn>;
   isStyleLoaded: ReturnType<typeof vi.fn>;
@@ -62,6 +63,7 @@ function createMockMap(): MockMapboxMap {
     getSource: vi.fn(),
     getLayer: vi.fn(),
     setStyle: vi.fn(),
+    setLayoutProperty: vi.fn(),
     remove: vi.fn(),
     addControl: vi.fn(),
     isStyleLoaded: vi.fn(() => false),
@@ -225,6 +227,68 @@ describe('MapboxListingsMap', () => {
     const mapContainer = container.firstElementChild as HTMLElement;
     expect(mapContainer.className).toContain('my-map');
     expect(mapContainer.style.height).toBe('640px');
+  });
+
+  it('adds a price-weighted heatmap layer (hidden by default) on load (B4)', async () => {
+    const { MapboxListingsMap } = await importMapboxListingsMap();
+
+    render(<MapboxListingsMap listings={BASE_LISTINGS} />);
+    const map = mapInstances[0];
+    map.__emit('load');
+
+    const heatLayer = map.addLayer.mock.calls
+      .map((call) => call[0] as { id: string; type: string; layout?: { visibility?: string }; paint?: Record<string, unknown> })
+      .find((layer) => layer.type === 'heatmap');
+
+    expect(heatLayer).toBeDefined();
+    expect(heatLayer?.layout?.visibility).toBe('none');
+    expect(heatLayer?.paint?.['heatmap-weight']).toBeDefined();
+  });
+
+  it('starts the heatmap visible when showHeatmap is set at mount (B4)', async () => {
+    const { MapboxListingsMap } = await importMapboxListingsMap();
+
+    render(<MapboxListingsMap listings={BASE_LISTINGS} showHeatmap />);
+    const map = mapInstances[0];
+    map.__emit('load');
+
+    const heatLayer = map.addLayer.mock.calls
+      .map((call) => call[0] as { type: string; layout?: { visibility?: string } })
+      .find((layer) => layer.type === 'heatmap');
+
+    expect(heatLayer?.layout?.visibility).toBe('visible');
+  });
+
+  it('toggles heatmap visibility via setLayoutProperty when showHeatmap changes (B4)', async () => {
+    const { MapboxListingsMap } = await importMapboxListingsMap();
+
+    const { rerender } = render(<MapboxListingsMap listings={BASE_LISTINGS} showHeatmap={false} />);
+    const map = mapInstances[0];
+    map.__emit('load');
+
+    rerender(<MapboxListingsMap listings={BASE_LISTINGS} showHeatmap />);
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('listings-heatmap', 'visibility', 'visible');
+
+    rerender(<MapboxListingsMap listings={BASE_LISTINGS} showHeatmap={false} />);
+    expect(map.setLayoutProperty).toHaveBeenCalledWith('listings-heatmap', 'visibility', 'none');
+  });
+
+  it('keeps the clustered source intact alongside the heatmap source (B4)', async () => {
+    const { MapboxListingsMap } = await importMapboxListingsMap();
+
+    render(<MapboxListingsMap listings={BASE_LISTINGS} showHeatmap />);
+    const map = mapInstances[0];
+    map.__emit('load');
+
+    // First source must still be the clustered one (A2 clustering preserved).
+    const [firstSourceId, firstSourceConfig] = map.addSource.mock.calls[0] as [string, { cluster?: boolean }];
+    expect(firstSourceId).toBe('listings');
+    expect(firstSourceConfig).toMatchObject({ cluster: true });
+
+    // A dedicated non-clustered source backs the heatmap.
+    const heatSource = map.addSource.mock.calls.find(([id]) => id === 'listings-heat');
+    expect(heatSource).toBeDefined();
+    expect((heatSource?.[1] as { cluster?: boolean }).cluster).toBeUndefined();
   });
 
   it('removes the map instance on unmount to avoid leaking Mapbox GL contexts', async () => {
