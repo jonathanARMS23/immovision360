@@ -9,7 +9,7 @@ import {
   IsString,
   Min,
 } from 'class-validator';
-import { ListingStatus, ListingType } from '@prisma/client';
+import { DpeRating, ListingStatus, ListingType } from '@prisma/client';
 
 export class CreateListingDto {
   @ApiProperty({ example: 'Appartement haussmannien - Paris 8ème' })
@@ -71,10 +71,10 @@ export class CreateListingDto {
   @IsInt()
   totalFloors?: number;
 
-  @ApiPropertyOptional({ example: 'B' })
+  @ApiPropertyOptional({ enum: DpeRating, example: DpeRating.B })
   @IsOptional()
-  @IsString()
-  dpe?: string;
+  @IsEnum(DpeRating)
+  dpe?: DpeRating;
 
   @ApiPropertyOptional({ example: 8.5 })
   @IsOptional()

@@ -24,6 +24,23 @@ export interface Listing {
   status?: string;
   bedrooms?: number;
   aiScore?: number;
+  agent?: AgentInfo;
+}
+
+/** Agent (owner) enrichi affiché sur la fiche annonce — Epic B8. */
+export interface AgentInfo {
+  name: string;
+  avatarUrl?: string;
+  agencyName?: string;
+  /** Badge "vérifié" (pro certifié). */
+  isVerified: boolean;
+  /** Note moyenne /5. `undefined` = pas encore de note (étoile masquée). */
+  rating?: number;
+  reviewCount: number;
+  /** Nombre de ventes réalisées. */
+  salesCount: number;
+  /** Délai de réponse moyen en minutes. `undefined` = pas encore de donnée. */
+  avgResponseMinutes?: number;
 }
 
 export interface Deal {
@@ -110,4 +127,22 @@ export interface SearchFilters {
   surfaceMin: number;
   roomsMin: number;
   sort: SortOption;
+}
+
+/**
+ * Résultat du parsing NLP d'une requête libre (endpoint `GET /search/parse`).
+ * Miroir du `ParsedSearchQuery` backend (voir
+ * `docs/features/b2-nlp-search-parsing-backend.md`).
+ */
+export interface ParsedSearchQuery {
+  city?: string;
+  rooms?: number;
+  priceMax?: number;
+  priceMin?: number;
+  surfaceMin?: number;
+  type?: 'SALE' | 'RENT';
+  postalCode?: string;
+  features: string[];
+  freeText: string;
+  source: 'heuristic' | 'heuristic+ollama';
 }
