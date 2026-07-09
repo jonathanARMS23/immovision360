@@ -164,6 +164,22 @@ describe('RolesGuard (e2e) — @Roles(...) enforcement sur POST /deals', () => {
   });
 
   afterAll(async () => {
+    // Nettoie les deals créés par le POST /deals admin (sinon pollution de la
+    // base réelle : le endpoint crée un vrai deal à chaque run). On supprime par
+    // titre exact — enfants d'abord (Investment n'a pas de cascade sur Deal).
+    const leftoverDeals = await prisma.deal.findMany({
+      where: { title: 'Test Deal - RolesGuard' },
+      select: { id: true },
+    });
+    const leftoverIds = leftoverDeals.map((d) => d.id);
+    if (leftoverIds.length > 0) {
+      await prisma.investment
+        .deleteMany({ where: { dealId: { in: leftoverIds } } })
+        .catch(() => undefined);
+      await prisma.deal
+        .deleteMany({ where: { id: { in: leftoverIds } } })
+        .catch(() => undefined);
+    }
     await prisma.user.delete({ where: { id: buyerId } }).catch(() => undefined);
     await prisma.user.delete({ where: { id: adminId } }).catch(() => undefined);
     await prisma.user

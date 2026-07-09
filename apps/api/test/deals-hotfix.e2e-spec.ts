@@ -79,6 +79,22 @@ describe('Deals Hotfix (e2e) — POST /deals promoterId validation', () => {
   });
 
   afterAll(async () => {
+    // Nettoie les deals créés par les POST /deals valides (le endpoint crée un
+    // vrai deal en base à chaque run). Suppression par titre exact — enfants
+    // d'abord (Investment n'a pas de cascade onDelete sur Deal).
+    const leftoverDeals = await prisma.deal.findMany({
+      where: { title: 'Test Deal - Regression Hotfix' },
+      select: { id: true },
+    });
+    const leftoverIds = leftoverDeals.map((d) => d.id);
+    if (leftoverIds.length > 0) {
+      await prisma.investment
+        .deleteMany({ where: { dealId: { in: leftoverIds } } })
+        .catch(() => undefined);
+      await prisma.deal
+        .deleteMany({ where: { id: { in: leftoverIds } } })
+        .catch(() => undefined);
+    }
     await prisma.user.delete({ where: { id: adminId } }).catch(() => undefined);
     await app.close();
   });

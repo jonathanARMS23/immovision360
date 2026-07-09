@@ -284,7 +284,76 @@ async function main() {
     ],
   });
 
+  // KYC révisé par un admin (feature KYC — traçabilité reviewedBy/reviewedAt).
+  // Id fixe + upsert pour rester idempotent.
+  await prisma.kycDocument.upsert({
+    where: { id: 'dddddddd-0000-0000-0000-000000000001' },
+    update: { reviewedBy: admin.id, reviewedAt: new Date('2025-12-11'), status: 'APPROVED' },
+    create: {
+      id: 'dddddddd-0000-0000-0000-000000000001',
+      userId: investor1.id, type: 'ID_CARD', status: 'APPROVED',
+      fileUrl: 'https://storage.immovision.io/kyc/i1/cni.jpg',
+      reviewedBy: admin.id, reviewedAt: new Date('2025-12-11'),
+      expiresAt: new Date('2030-06-30'),
+    },
+  });
+
   console.log('✅ Investments + KYC');
+
+  // ── LEADS INLINE (B7 offre) + ESTIMATION (E1) ────────────────────────────────
+
+  // Offre d'achat inline (B7) : un ContactRequest avec offerAmount sur un bien SALE.
+  await prisma.contactRequest.upsert({
+    where: { id: 'cccccccc-0000-0000-0000-000000000001' },
+    update: {},
+    create: {
+      id: 'cccccccc-0000-0000-0000-000000000001',
+      listingId: L1_ID, userId: buyer1.id,
+      name: 'Jean Leclerc', email: 'jean.leclerc@gmail.com', phone: '+33654321987',
+      message: 'Je formule une offre au prix légèrement négocié, financement déjà validé par ma banque.',
+      offerAmount: 1180000, source: 'OFFER', status: 'NEW',
+    },
+  });
+
+  // Lead d'estimation (E1 — /estimate) : aucun bien rattaché, contexte dans metadata.
+  await prisma.contactRequest.upsert({
+    where: { id: 'cccccccc-0000-0000-0000-000000000002' },
+    update: {},
+    create: {
+      id: 'cccccccc-0000-0000-0000-000000000002',
+      listingId: null, userId: null,
+      name: 'Claire Moreau', email: 'claire.moreau@outlook.fr', phone: '+33698765432',
+      message: 'Estimation en ligne — vente envisagée sous 6 mois.',
+      source: 'ESTIMATE', status: 'NEW',
+      metadata: {
+        ville: 'Nantes', codePostal: '44000', typeBien: 'Appartement',
+        surfaceM2: 78, pieces: 4, dpe: 'C',
+        estimationBasse: 328000, estimationHaute: 372000, estimationMediane: 350000,
+        prixM2Median: 4487,
+      },
+    },
+  });
+
+  console.log('✅ Leads (offre inline B7 + estimation E1)');
+
+  // ── PORTFOLIO SNAPSHOTS (historique NAV du dashboard PE) ─────────────────────
+  // investor1 : investi 175 000€ (75k Bordeaux + 100k Paris), NAV courante 181 950€
+  // (78 750 + 103 200). Historique mensuel cohérent et progressif.
+  const snapshots = [
+    { id: 'eeeeeeee-0000-0000-0000-000000000001', totalInvested: 75000,  totalNav: 75600,  totalIrr: 3.2, performance: 0.80, createdAt: new Date('2026-02-01') },
+    { id: 'eeeeeeee-0000-0000-0000-000000000002', totalInvested: 175000, totalNav: 176900, totalIrr: 5.1, performance: 1.09, createdAt: new Date('2026-04-01') },
+    { id: 'eeeeeeee-0000-0000-0000-000000000003', totalInvested: 175000, totalNav: 179400, totalIrr: 6.4, performance: 2.51, createdAt: new Date('2026-05-01') },
+    { id: 'eeeeeeee-0000-0000-0000-000000000004', totalInvested: 175000, totalNav: 181950, totalIrr: 7.8, performance: 3.97, createdAt: new Date('2026-06-01') },
+  ];
+  for (const s of snapshots) {
+    await prisma.portfolioSnapshot.upsert({
+      where: { id: s.id },
+      update: {},
+      create: { investorId: investor1.id, ...s },
+    });
+  }
+
+  console.log('✅ Portfolio snapshots (4)');
 
   // ── VIRTUAL TOURS ──────────────────────────────────────────────────────────
 
