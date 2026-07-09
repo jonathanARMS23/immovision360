@@ -12,9 +12,18 @@ async function bootstrap() {
   // Utilise Pino comme logger applicatif Nest (remplace le logger console par défaut).
   app.useLogger(app.get(Logger));
 
-  const allowedOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:3000')
-    .split(',')
-    .concat(['http://localhost:3002']);
+  // Origines CORS : liste séparée par des virgules dans FRONTEND_URL
+  // (marketplace web + visite virtuelle 360). Défaut dev = les deux.
+  // Le 3002 est toujours ajouté par sécurité, puis dédupliqué/nettoyé.
+  const allowedOrigins = [
+    ...new Set(
+      (process.env.FRONTEND_URL ?? 'http://localhost:3000,http://localhost:3002')
+        .split(',')
+        .concat(['http://localhost:3002'])
+        .map((origin) => origin.trim())
+        .filter((origin) => origin.length > 0),
+    ),
+  ];
 
   app.enableCors({
     origin: allowedOrigins,

@@ -3,6 +3,11 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
+# `npm install` (et non `npm ci`) : contrairement à apps/api et apps/web,
+# apps/360 n'a PAS de package-lock.json local tracké — c'est un membre du
+# workspace npm racine qui s'appuie sur le lock racine. Générer un lock
+# standalone ici créerait une 3ᵉ source de vérité sujette à dériver du lock
+# racine. On garde donc npm install. Voir docs/features/docker-compose-full-stack.md.
 RUN npm install
 
 COPY . .

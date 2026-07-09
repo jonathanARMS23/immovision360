@@ -44,7 +44,8 @@ services:
       NODE_ENV: production
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: qwen2:latest
-      FRONTEND_URL: http://localhost:3002
+      # Liste d'origines CORS : marketplace (web) ET visite virtuelle (360).
+      FRONTEND_URL: http://localhost:3000,http://localhost:3002
     depends_on:
       ollama:
         condition: service_healthy
@@ -62,6 +63,28 @@ services:
       - "3002:3002"
     environment:
       PORT: 3002
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # ── Next.js marketplace (web) ────────────────────────────
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+      args:
+        # NEXT_PUBLIC_* : inlinées au BUILD (pas au runtime).
+        # Les secrets (Mapbox, Sentry) proviennent du fichier `.env` racine
+        # via interpolation ${VAR} ; valeurs par défaut sûres si absent.
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_TOUR360_URL: http://localhost:3002
+        NEXT_PUBLIC_MAPBOX_TOKEN: ${NEXT_PUBLIC_MAPBOX_TOKEN:-pk.placeholder}
+        NEXT_PUBLIC_SENTRY_DSN: ${NEXT_PUBLIC_SENTRY_DSN:-}
+    container_name: immovision-web
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
     depends_on:
       - api
     restart: unless-stopped

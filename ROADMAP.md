@@ -264,6 +264,7 @@ Corrigé le 2026-07-03 après audit du code réel (voir synthèse en tête de do
 | ~~RBAC par rôle~~ | ✅ Fait | Doublon — voir tableau ci-dessus |
 | Logs structurés (Pino) | ✅ Fait (2026-07-06, F3) | `nestjs-pino` sur apps/api : logs JSON par requête (méthode/url/statut/durée + userId si authentifié, redact auth/cookie, silent en test). Plus aucun `console.*`. Voir `docs/features/f3-monitoring-sentry-pino.md` |
 | Monitoring (Sentry) | ✅ Fait (2026-07-06, F3) | Sentry sur les 3 apps, init **conditionnelle sur DSN** (dégradation propre) : apps/api (`instrument.ts` + `SentryGlobalFilter`), apps/web + apps/360 (`@sentry/nextjs` : instrumentation client/serveur + `onRequestError`). `withSentryConfig` (source maps) = étape prod optionnelle. Voir `docs/features/f3-monitoring-sentry-pino.md` |
+| Docker-compose complet (web+api+360+Ollama) | ✅ Fait (2026-07-09) | 5 services (`ollama` + `ollama-init` pull/skip qwen2/llama3/deepseek-r1, `api` 3001, `web` 3000, `tour360` 3002). Lockfiles `apps/api` + `apps/web` régénérés (désync Pino/estraverse corrigée) → Dockerfiles repassés sur `npm ci` ; `apps/360` reste sur `npm install` (membre workspace sans lock local). `docker compose build` + `up` OK : web/api/360 répondent, CORS multi-origines (3000+3002) validé, DB Supabase atteinte. Voir `docs/features/docker-compose-full-stack.md` |
 
 ---
 

@@ -3,6 +3,9 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY package*.json ./
+# `npm ci` : build reproductible depuis le package-lock.json (en sync).
+# `--ignore-scripts` : le postinstall Prisma est exécuté explicitement
+# après le COPY du schema (`npx prisma generate` ci-dessous).
 RUN npm ci --ignore-scripts
 
 COPY . .
