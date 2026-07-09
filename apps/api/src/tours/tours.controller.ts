@@ -18,11 +18,12 @@ import type {
 } from './dto/tour-response.dto';
 import { CreateHotspotDto, UpdateHotspotDto } from './dto/hotspot.dto';
 import { ToursService } from './tours.service';
+import { UserRole } from '@prisma/client';
 
 interface AuthUser {
   id: string;
   email: string;
-  role: string;
+  role: UserRole;
 }
 
 @Controller('tours')
@@ -58,8 +59,8 @@ export class ToursController {
 
   @Post('hotspots')
   @UseGuards(JwtAuthGuard)
-  createHotspot(@Body() dto: CreateHotspotDto, @CurrentUser() _user: AuthUser) {
-    return this.toursService.createHotspot(dto);
+  createHotspot(@Body() dto: CreateHotspotDto, @CurrentUser() user: AuthUser) {
+    return this.toursService.createHotspot(dto, user);
   }
 
   @Patch('hotspots/:id')
@@ -67,9 +68,9 @@ export class ToursController {
   updateHotspot(
     @Param('id') id: string,
     @Body() dto: UpdateHotspotDto,
-    @CurrentUser() _user: AuthUser,
+    @CurrentUser() user: AuthUser,
   ) {
-    return this.toursService.updateHotspot(id, dto);
+    return this.toursService.updateHotspot(id, dto, user);
   }
 
   @Delete('hotspots/:id')
@@ -77,9 +78,9 @@ export class ToursController {
   @HttpCode(200)
   async deleteHotspot(
     @Param('id') id: string,
-    @CurrentUser() _user: AuthUser,
+    @CurrentUser() user: AuthUser,
   ): Promise<{ success: true }> {
-    await this.toursService.deleteHotspot(id);
+    await this.toursService.deleteHotspot(id, user);
     return { success: true };
   }
 

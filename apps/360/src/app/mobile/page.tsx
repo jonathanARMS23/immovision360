@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sanitizeAriaHtml } from "@/lib/sanitize";
 
 /* ─── DATA ───────────────────────────────────────────── */
 const ROOMS = [
@@ -418,7 +419,7 @@ export default function MobileTour() {
           {msgs.map((m, i) => (
             <div key={i} className={`msg ${m.from}`}>
               {m.from === "aria" && <div className="msg-who">ARIA</div>}
-              <div className="msg-bub" dangerouslySetInnerHTML={{ __html: m.html }} />
+              <div className="msg-bub" dangerouslySetInnerHTML={{ __html: sanitizeAriaHtml(m.html) }} />
             </div>
           ))}
           {typing && (

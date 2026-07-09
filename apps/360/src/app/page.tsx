@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { HotspotDef } from "@/components/tour/PanoCanvas";
 import type { HotspotData, RoomData, TourData } from "@/types/tour";
+import { sanitizeAriaHtml } from "@/lib/sanitize";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const LISTING_360_ID = "77777777-0000-0000-0000-000000000001";
@@ -428,7 +429,7 @@ export default function VirtualTour() {
             <div key={i} className={`msg ${m.from === "error" ? "aria" : m.from}`}>
               {m.from === "aria" && <div className="msg-who">ARIA</div>}
               {m.from === "error" && <div className="msg-who">Erreur système</div>}
-              <div className={`msg-bub${m.from === "error" ? " msg-bub-error" : ""}`} dangerouslySetInnerHTML={{ __html: m.html }} />
+              <div className={`msg-bub${m.from === "error" ? " msg-bub-error" : ""}`} dangerouslySetInnerHTML={{ __html: sanitizeAriaHtml(m.html) }} />
             </div>
           ))}
           {typing && (

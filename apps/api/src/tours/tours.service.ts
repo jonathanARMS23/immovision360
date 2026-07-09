@@ -1,5 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateSessionDto,
@@ -11,9 +15,51 @@ import {
 } from './dto/tour-response.dto';
 import { CreateHotspotDto, UpdateHotspotDto } from './dto/hotspot.dto';
 
+/**
+ * Acteur authentifié qui déclenche une mutation de tour. On ne dépend que de
+ * l'`id` et du `role` restitués par `JwtStrategy` dans `req.user`
+ * (cf. @CurrentUser()), suffisants pour vérifier la propriété.
+ */
+export interface TourActor {
+  id: string;
+  role: UserRole;
+}
+
 @Injectable()
 export class ToursService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Vérifie que l'utilisateur courant possède la ressource (via l'ownerId du
+   * Listing rattaché au tour) ou qu'il est ADMIN. Sinon lève un 403 Forbidden,
+   * cohérent avec le pattern RolesGuard/@Roles du projet (403, pas 404).
+   */
+  private assertOwner(ownerId: string, user: TourActor): void {
+    if (user.role === UserRole.ADMIN) return;
+    if (ownerId !== user.id) {
+      throw new ForbiddenException(
+        "Vous n'êtes pas propriétaire de cette ressource",
+      );
+    }
+  }
+
+  /**
+   * Résout la chaîne de propriété Room -> VirtualTour -> Listing -> ownerId et
+   * vérifie que `user` en est propriétaire (ou ADMIN).
+   */
+  private async assertRoomOwnership(
+    roomId: string,
+    user: TourActor,
+  ): Promise<void> {
+    const room = await this.prisma.room.findUnique({
+      where: { id: roomId },
+      select: {
+        tour: { select: { listing: { select: { ownerId: true } } } },
+      },
+    });
+    if (!room) throw new NotFoundException(`Room ${roomId} not found`);
+    this.assertOwner(room.tour.listing.ownerId, user);
+  }
 
   async getTourByListingId(listingId: string): Promise<TourResponseDto> {
     return this.buildTourResponse(listingId);
@@ -149,11 +195,8 @@ export class ToursService {
     };
   }
 
-  async createHotspot(dto: CreateHotspotDto) {
-    const room = await this.prisma.room.findUnique({
-      where: { id: dto.roomId },
-    });
-    if (!room) throw new NotFoundException(`Room ${dto.roomId} not found`);
+  async createHotspot(dto: CreateHotspotDto, user: TourActor) {
+    await this.assertRoomOwnership(dto.roomId, user);
 
     const position: Prisma.InputJsonValue = {
       lon: dto.position.lon,
@@ -173,9 +216,28 @@ export class ToursService {
     });
   }
 
-  async updateHotspot(id: string, dto: UpdateHotspotDto) {
-    const existing = await this.prisma.hotspot.findUnique({ where: { id } });
+  async updateHotspot(id: string, dto: UpdateHotspotDto, user: TourActor) {
+    const existing = await this.prisma.hotspot.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        roomId: true,
+        position: true,
+        room: {
+          select: {
+            tour: { select: { listing: { select: { ownerId: true } } } },
+          },
+        },
+      },
+    });
     if (!existing) throw new NotFoundException(`Hotspot ${id} not found`);
+
+    this.assertOwner(existing.room.tour.listing.ownerId, user);
+
+    // Empêche de déplacer un hotspot vers une room appartenant à un autre agent.
+    if (dto.roomId !== undefined && dto.roomId !== existing.roomId) {
+      await this.assertRoomOwnership(dto.roomId, user);
+    }
 
     const data: Prisma.HotspotUpdateInput = {};
 
@@ -202,9 +264,21 @@ export class ToursService {
     return this.prisma.hotspot.update({ where: { id }, data });
   }
 
-  async deleteHotspot(id: string): Promise<void> {
-    const existing = await this.prisma.hotspot.findUnique({ where: { id } });
+  async deleteHotspot(id: string, user: TourActor): Promise<void> {
+    const existing = await this.prisma.hotspot.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        room: {
+          select: {
+            tour: { select: { listing: { select: { ownerId: true } } } },
+          },
+        },
+      },
+    });
     if (!existing) throw new NotFoundException(`Hotspot ${id} not found`);
+
+    this.assertOwner(existing.room.tour.listing.ownerId, user);
 
     await this.prisma.hotspot.delete({ where: { id } });
   }

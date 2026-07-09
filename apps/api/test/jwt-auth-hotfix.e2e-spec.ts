@@ -80,20 +80,15 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
     userId = user.id;
     validToken = jwt.sign({ sub: user.id, email: user.email });
 
-    // Crée un utilisateur propriétaire pour la listing
-    const ownerPasswordHash = await bcrypt.hash('Owner123!', 12);
-    const owner = await prisma.user.create({
-      data: {
-        email: 'jwt-listing-owner@immovision.io',
-        passwordHash: ownerPasswordHash,
-        fullName: 'Listing Owner',
-      },
-    });
-
-    // Crée une annonce (listing) de test
+    // Crée une annonce (listing) de test dont le PROPRIÉTAIRE est l'utilisateur
+    // authentifié de test. Depuis le fix IDOR sur les hotspots, seul le
+    // propriétaire (ou un ADMIN) peut muter les hotspots d'un tour ; ce test
+    // vérifie la présence des guards JWT et ne doit donc pas se heurter au 403
+    // de propriété. La couverture de l'IDOR lui-même est faite dans
+    // tours-idor.e2e-spec.ts.
     const listing = await prisma.listing.create({
       data: {
-        ownerId: owner.id,
+        ownerId: userId,
         title: 'Test Listing for JWT Auth',
         price: new Prisma.Decimal(500000),
         surfaceM2: new Prisma.Decimal(100),
@@ -167,15 +162,6 @@ describe('JWT Auth Hotfix (e2e) — Tours endpoints JWT Guards', () => {
       .delete({ where: { id: testListingId } })
       .catch(() => undefined);
     await prisma.user.delete({ where: { id: userId } }).catch(() => undefined);
-    // Clean up owner
-    const owner = await prisma.user.findUnique({
-      where: { email: 'jwt-listing-owner@immovision.io' },
-    });
-    if (owner) {
-      await prisma.user
-        .delete({ where: { id: owner.id } })
-        .catch(() => undefined);
-    }
     await app.close();
   });
 
