@@ -111,48 +111,88 @@ async function main() {
       title: 'Appartement haussmannien — Triangle d\'Or', dpe: 'C' as const, type: 'SALE' as const, status: 'ACTIVE' as const,
       price: 1250000, surfaceM2: 100, rooms: 4, bedrooms: 2, bathrooms: 2, floor: 3, totalFloors: 6,
       lat: 48.8673, lng: 2.3044, aiScore: 9.2, priceEstimate: 1190000, yearBuilt: 1890, yearRenovated: 2022,
+      description: "Au cœur du Triangle d'Or, cet appartement haussmannien de 100 m² au 3e étage avec ascenseur conjugue le charme de 1890 — parquet en point de Hongrie, moulures et cheminées — et une rénovation complète menée en 2022. Double séjour traversant exposé sud-ouest, deux chambres, deux salles de bains et cuisine équipée. Vue dégagée et protégée sur le Trocadéro, cave et gardien. DPE C, aucun travaux à prévoir.",
       features: { elevator: true, parking: 1, cellar: true, heatingType: 'central', exposition: 'Sud-Ouest', guardian: true },
-      images: ['https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800'], badge: 'Coup de cœur', viewCount: 634, saveCount: 51,
+      images: [
+        'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
+        'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+        'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?w=800',
+        'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800',
+      ], badge: 'Coup de cœur', viewCount: 634, saveCount: 51,
     },
     {
       id: L2_ID, ownerId: agent1.id, city: 'Lyon', district: 'Confluence', address: '12 cours Charlemagne', country: 'FR',
       title: 'Loft industriel réhabilité — Confluence', dpe: 'B' as const, type: 'SALE' as const, status: 'ACTIVE' as const,
       price: 680000, surfaceM2: 90, rooms: 3, bedrooms: 1, bathrooms: 2, floor: 2, totalFloors: 4,
       lat: 45.7434, lng: 4.8148, aiScore: 8.7, priceEstimate: 665000, yearBuilt: 1920, yearRenovated: 2021,
+      description: "Ancien atelier industriel de 1920 magnifiquement réhabilité en 2021, ce loft de 90 m² au quartier Confluence déploie de beaux volumes sous verrière, poutres métalliques apparentes et plancher chauffant. Espace de vie ouvert sur la cuisine, une chambre en mezzanine et deux salles de bains, le tout baigné de lumière. Une prestation rare alliant cachet industriel et performance énergétique DPE B, avec parking et balcon.",
       features: { elevator: false, parking: 1, cellar: false, balcony: true, heatingType: 'plancher_chauffant' },
-      images: ['https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800'], badge: 'Rare', viewCount: 412, saveCount: 33,
+      images: [
+        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=800',
+        'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=800',
+        'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800',
+        'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=800',
+      ], badge: 'Rare', viewCount: 412, saveCount: 33,
     },
     {
       id: L3_ID, ownerId: agent1.id, city: 'Cannes', district: 'Super Cannes', address: '15 chemin des Collines', country: 'FR',
       title: 'Villa contemporaine vue mer 180° — Super Cannes', dpe: 'A' as const, type: 'SALE' as const, status: 'ACTIVE' as const,
       price: 3200000, surfaceM2: 270, rooms: 7, bedrooms: 4, bathrooms: 4, floor: 0,
       lat: 43.5528, lng: 7.0174, aiScore: 9.8, priceEstimate: 3380000, yearBuilt: 2019,
+      description: "Villa contemporaine d'exception livrée en 2019 sur les hauteurs de Super Cannes, offrant une vue mer panoramique à 180° sur la baie et les îles de Lérins. 270 m² plein sud, quatre chambres, quatre salles de bains, piscine à débordement et domotique intégrale. Architecture d'auteur, prestations haut de gamme et DPE A — le nec plus ultra de la Côte d'Azur, sans aucun vis-à-vis.",
       features: { elevator: false, parking: 2, pool: true, terrace: true, garden: true, domotique: true, heatingType: 'pompe_a_chaleur', exposition: 'Sud' },
-      images: ['https://images.unsplash.com/photo-1613977257363-707ba9348227?w=800'], badge: 'Prestige', viewCount: 891, saveCount: 74,
+      images: [
+        'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=800',
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+        'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800',
+        'https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?w=800',
+        'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
+      ], badge: 'Prestige', viewCount: 891, saveCount: 74,
     },
     {
       id: L4_ID, ownerId: agent2.id, city: 'Bordeaux', district: 'Saint-Pierre', address: '8 rue du Palais Gallien', country: 'FR',
       title: 'Studio rénové — Cœur historique Bordeaux', dpe: 'D' as const, type: 'RENT' as const, status: 'ACTIVE' as const,
       price: 1500, surfaceM2: 30, rooms: 1, bedrooms: 1, bathrooms: 1, floor: 2, totalFloors: 5,
-      lat: 44.8378, lng: -0.5792, aiScore: 7.3, yearBuilt: 1960, yearRenovated: 2023,
+      lat: 44.8378, lng: -0.5792, aiScore: 7.3, priceEstimate: 1450, yearBuilt: 1960, yearRenovated: 2023,
+      description: "Studio de 30 m² entièrement rénové en 2023, niché dans le quartier historique Saint-Pierre au cœur de Bordeaux. Pièce de vie lumineuse avec coin nuit, salle de bain moderne et cuisine équipée. Emplacement piéton d'exception à deux pas des quais et des commerces, idéal pour un premier locataire ou un pied-à-terre. Loyer 1 500 €/mois, disponible immédiatement.",
       features: { elevator: false, parking: 0, heatingType: 'electrique' },
-      images: ['https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800'], viewCount: 198, saveCount: 12,
+      images: [
+        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=800',
+        'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=800',
+        'https://images.unsplash.com/photo-1574362848149-11496d93a7c7?w=800',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+      ], viewCount: 198, saveCount: 12,
     },
     {
       id: L5_ID, ownerId: agent2.id, city: 'Aix-en-Provence', district: 'Mazargues', address: '5 chemin de la Pioline', country: 'FR',
       title: 'Maison de maître avec jardin — Aix-en-Provence', dpe: 'E' as const, type: 'SALE' as const, status: 'UNDER_OFFER' as const,
       price: 1850000, surfaceM2: 220, rooms: 8, bedrooms: 5, bathrooms: 3, floor: 0,
-      lat: 43.5297, lng: 5.4474, aiScore: 8.1, yearBuilt: 1910, yearRenovated: 2018,
+      lat: 43.5297, lng: 5.4474, aiScore: 8.1, priceEstimate: 1780000, yearBuilt: 1910, yearRenovated: 2018,
+      description: "Élégante maison de maître de 1910 sur 220 m² habitables, rénovée en 2018 dans le respect de son caractère provençal — hauteurs sous plafond, tomettes et cheminées d'origine. Cinq chambres, trois salles de bains, vastes réceptions et un jardin arboré avec piscine, au calme du quartier Mazargues. Trois places de parking. DPE E : une rénovation énergétique permettrait de révéler tout le potentiel de ce bien rare.",
       features: { elevator: false, parking: 3, pool: true, garden: true, heatingType: 'gaz' },
-      images: ['https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800'], badge: 'Exclusivité', viewCount: 347, saveCount: 29,
+      images: [
+        'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=800',
+        'https://images.unsplash.com/photo-1549517045-bc93de075e53?w=800',
+        'https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf?w=800',
+        'https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800',
+        'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=800',
+      ], badge: 'Exclusivité', viewCount: 347, saveCount: 29,
     },
     {
       id: L6_ID, ownerId: agent1.id, city: 'Nice', district: 'Promenade des Anglais', address: '1 Promenade des Anglais', country: 'FR',
       title: 'Penthouse vue Baie des Anges 360° — Nice', dpe: 'B' as const, type: 'SALE' as const, status: 'ACTIVE' as const,
       price: 4500000, surfaceM2: 200, rooms: 6, bedrooms: 3, bathrooms: 3, floor: 12, totalFloors: 12,
       lat: 43.6961, lng: 7.2658, aiScore: 9.5, priceEstimate: 4750000, yearBuilt: 2015,
+      description: "Penthouse d'exception de 200 m² au dernier étage d'une résidence de standing sur la Promenade des Anglais, dominant la Baie des Anges. Vaste terrasse panoramique face à la mer, trois chambres, trois salles de bains et prestations contemporaines livrées en 2015. Climatisation réversible, deux parkings et ascenseur. Une vue mer à couper le souffle, DPE B.",
       features: { elevator: true, parking: 2, terrace: true, pool: false, heatingType: 'climatisation_reversible' },
-      images: ['https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800'], badge: 'Rare', viewCount: 1204, saveCount: 98,
+      images: [
+        'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800',
+        'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?w=800',
+        'https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?w=800',
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+        'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+      ], badge: 'Rare', viewCount: 1204, saveCount: 98,
     },
   ];
 
@@ -357,27 +397,56 @@ async function main() {
 
   // ── VIRTUAL TOURS ──────────────────────────────────────────────────────────
 
+  // Panoramas 360° réels hébergés sur le bucket Supabase Storage `panoramas`
+  // (mêmes que L7 ci-dessous). Sources Wikimedia Commons CC BY-SA 4.0 / CC BY 2.0
+  // — voir docs/features/virtual-tour-real-fixtures.md pour l'attribution complète.
+  const PANO = 'https://cfiylxzdnakdxchfkned.supabase.co/storage/v1/object/public/panoramas';
+
   const tour1 = await prisma.virtualTour.upsert({
     where: { listingId: L1_ID },
     update: {},
-    create: { listingId: L1_ID, title: 'Visite virtuelle — Triangle d\'Or Paris', type: 'PANORAMA', status: 'PUBLISHED', previewUrl: 'https://storage.immovision.io/tours/t1/preview.webp', roomCount: 5 },
+    create: { listingId: L1_ID, title: 'Visite virtuelle — Triangle d\'Or Paris', type: 'PANORAMA', status: 'PUBLISHED', previewUrl: `${PANO}/t1/salon.jpg`, roomCount: 4 },
   });
 
   const tour3 = await prisma.virtualTour.upsert({
     where: { listingId: L3_ID },
     update: {},
-    create: { listingId: L3_ID, title: 'Visite virtuelle — Villa Cannes', type: 'PANORAMA', status: 'PUBLISHED', previewUrl: 'https://storage.immovision.io/tours/t3/preview.webp', roomCount: 7 },
+    create: { listingId: L3_ID, title: 'Visite virtuelle — Villa Cannes', type: 'PANORAMA', status: 'PUBLISHED', previewUrl: `${PANO}/t3/salon.jpg`, roomCount: 5 },
   });
 
   console.log('✅ Virtual tours');
 
   // ── ROOMS ──────────────────────────────────────────────────────────────────
 
-  const room1 = await prisma.room.create({ data: { tourId: tour1.id, name: 'Entrée', type: 'OTHER', orderIndex: 0, surfaceM2: 12, panoramaUrl: 'https://storage.immovision.io/tours/t1/entree.jpg', thumbnailUrl: 'https://storage.immovision.io/tours/t1/entree-thumb.jpg' } });
-  const room2 = await prisma.room.create({ data: { tourId: tour1.id, name: 'Grand Salon', type: 'LIVING', orderIndex: 1, surfaceM2: 40, panoramaUrl: 'https://storage.immovision.io/tours/t1/salon.jpg', thumbnailUrl: 'https://storage.immovision.io/tours/t1/salon-thumb.jpg', description: 'Double séjour parquet point de Hongrie, vue Trocadéro' } });
-  const room3 = await prisma.room.create({ data: { tourId: tour1.id, name: 'Cuisine Schmidt', type: 'KITCHEN', orderIndex: 2, surfaceM2: 16, panoramaUrl: 'https://storage.immovision.io/tours/t1/cuisine.jpg', thumbnailUrl: 'https://storage.immovision.io/tours/t1/cuisine-thumb.jpg' } });
-  const room4 = await prisma.room.create({ data: { tourId: tour1.id, name: 'Suite Parentale', type: 'BEDROOM', orderIndex: 3, surfaceM2: 24, panoramaUrl: 'https://storage.immovision.io/tours/t1/chambre.jpg', thumbnailUrl: 'https://storage.immovision.io/tours/t1/chambre-thumb.jpg' } });
+  // Ids fixes + upsert : la ré-exécution manuelle du seed ne crée plus de doublons
+  // (contrairement à l'ancien prisma.room.create() qui polluait la table à chaque run).
+  const T1_ENTREE = '11111111-0000-0000-0000-000000000010';
+  const T1_SALON = '11111111-0000-0000-0000-000000000011';
+  const T1_CUISINE = '11111111-0000-0000-0000-000000000012';
+  const T1_SUITE = '11111111-0000-0000-0000-000000000013';
 
+  const t1rooms = [
+    [T1_ENTREE, 'Entrée', 'OTHER', 0, 12, 't1/entree', undefined],
+    [T1_SALON, 'Grand Salon', 'LIVING', 1, 40, 't1/salon', 'Double séjour parquet point de Hongrie, vue Trocadéro'],
+    [T1_CUISINE, 'Cuisine Schmidt', 'KITCHEN', 2, 16, 't1/cuisine', undefined],
+    [T1_SUITE, 'Suite Parentale', 'BEDROOM', 3, 24, 't1/chambre', undefined],
+  ] as const;
+  for (const [id, name, type, order, surface, slug, desc] of t1rooms) {
+    await prisma.room.upsert({
+      where: { id },
+      update: {},
+      create: {
+        id, tourId: tour1.id, name, type: type as any, orderIndex: order,
+        surfaceM2: surface, panoramaUrl: `${PANO}/${slug}.jpg`, thumbnailUrl: `${PANO}/${slug}.jpg`,
+        ...(desc ? { description: desc } : {}),
+      },
+    });
+  }
+  const room1 = { id: T1_ENTREE };
+  const room2 = { id: T1_SALON };
+  const room3 = { id: T1_CUISINE };
+
+  await prisma.hotspot.deleteMany({ where: { roomId: { in: [T1_ENTREE, T1_SALON, T1_CUISINE, T1_SUITE] } } });
   await prisma.hotspot.createMany({
     data: [
       { roomId: room2.id, linkedRoomId: room3.id, type: 'PREMIUM', position: { x: 0.35, y: 0.1, z: -2.5 }, title: 'Vue dégagée', content: 'Vue Trocadéro/Tour Eiffel protégée depuis le salon — aucune construction possible.' },
@@ -386,7 +455,136 @@ async function main() {
     ],
   });
 
-  console.log('✅ Rooms + hotspots');
+  // ── VILLA CANNES (tour3) — vue mer 180° : 5 rooms + 4 hotspots ─────────────
+  const T3_ENTREE = '33333333-0000-0000-0000-000000000010';
+  const T3_SALON = '33333333-0000-0000-0000-000000000011';
+  const T3_CUISINE = '33333333-0000-0000-0000-000000000012';
+  const T3_CHAMBRE = '33333333-0000-0000-0000-000000000013';
+  const T3_TERRASSE = '33333333-0000-0000-0000-000000000014';
+
+  const t3rooms = [
+    [T3_ENTREE, "Hall d'Entrée", 'OTHER', 0, 18, 't3/entree', 'Entrée cathédrale, sol travertin, double hauteur ouverte sur le séjour'],
+    [T3_SALON, 'Grand Salon', 'LIVING', 1, 70, 't3/salon', 'Séjour traversant baies vitrées plein Sud, cheminée suspendue, vue mer 180°'],
+    [T3_CUISINE, 'Cuisine', 'KITCHEN', 2, 28, 't3/cuisine', 'Cuisine ouverte équipée haut de gamme, îlot central, accès terrasse'],
+    [T3_CHAMBRE, 'Suite Parentale', 'BEDROOM', 3, 32, 't3/chambre', 'Suite avec dressing et salle de bain attenante, terrasse privative vue mer'],
+    [T3_TERRASSE, 'Terrasse Panoramique', 'TERRACE', 4, 120, 't3/terrasse', 'Terrasse 120m² plein Sud, piscine à débordement, panorama mer 180° sur la baie de Cannes'],
+  ] as const;
+  for (const [id, name, type, order, surface, slug, desc] of t3rooms) {
+    await prisma.room.upsert({
+      where: { id },
+      update: {},
+      create: {
+        id, tourId: tour3.id, name, type: type as any, orderIndex: order,
+        surfaceM2: surface, panoramaUrl: `${PANO}/${slug}.jpg`, thumbnailUrl: `${PANO}/${slug}.jpg`, description: desc,
+      },
+    });
+  }
+
+  await prisma.hotspot.deleteMany({ where: { roomId: { in: [T3_ENTREE, T3_SALON, T3_CUISINE, T3_CHAMBRE, T3_TERRASSE] } } });
+  await prisma.hotspot.createMany({
+    data: [
+      { roomId: T3_SALON, type: 'VIEW', position: { lon: -30, lat: 6 }, title: 'Vue mer 180° · Baie de Cannes', content: 'Panorama dégagé sur la Méditerranée et les îles de Lérins. Exposition plein Sud, aucun vis-à-vis.' },
+      { roomId: T3_SALON, type: 'VIEW', position: { lon: 118, lat: -14 }, title: 'Terrasse & piscine →', content: 'Accéder à la terrasse panoramique', linkedRoomId: T3_TERRASSE },
+      { roomId: T3_TERRASSE, type: 'PREMIUM', position: { lon: 0, lat: -8 }, title: 'Piscine à débordement', content: 'Piscine à débordement chauffée face à la mer, pool house et cuisine d\'été.' },
+      { roomId: T3_ENTREE, type: 'VIEW', position: { lon: 100, lat: -10 }, title: 'Grand Salon →', content: 'Accéder au séjour', linkedRoomId: T3_SALON },
+    ],
+  });
+
+  console.log('✅ Rooms + hotspots (tour1: 4 · tour3 Villa Cannes: 5)');
+
+  // ── VISITES 360° L2 / L4 / L5 / L6 (panoramas Supabase t2/t4/t5/t6) ─────────
+  // Mêmes conventions que tour1/tour3 : ids fixes + upsert (pas de doublons),
+  // hotspots via deleteMany + createMany. Panoramas réels Wikimedia Commons
+  // (CC0 / CC BY / CC BY-SA), attribution complète dans
+  // docs/features/virtual-tour-real-fixtures.md.
+  const extraTours = [
+    {
+      listingId: L2_ID,
+      title: 'Visite virtuelle — Loft Confluence Lyon',
+      preview: 't2/salon',
+      rooms: [
+        ['11111111-0000-0000-0000-000000000020', 'Séjour Loft', 'LIVING', 0, 45, 't2/salon', 'Volume industriel sous verrière, poutres métal apparentes, plancher chauffant'],
+        ['11111111-0000-0000-0000-000000000021', 'Cuisine Ouverte', 'KITCHEN', 1, 20, 't2/cuisine', 'Cuisine ouverte sur le séjour, plan de travail inox, esprit atelier'],
+        ['11111111-0000-0000-0000-000000000022', 'Chambre Mezzanine', 'BEDROOM', 2, 18, 't2/chambre', 'Chambre en mezzanine, grande hauteur sous plafond, lumière traversante'],
+      ] as const,
+      hotspots: (r: string[]) => [
+        { roomId: r[0], type: 'INFO' as const, position: { lon: 20, lat: 5 }, title: "Verrière d'atelier 1920", content: "Structure métallique d'origine réhabilitée en 2021, double vitrage — DPE B." },
+        { roomId: r[0], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Cuisine ouverte →', content: 'Accéder à la cuisine', linkedRoomId: r[1] },
+        { roomId: r[1], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Chambre mezzanine →', content: 'Accéder à la chambre', linkedRoomId: r[2] },
+      ],
+    },
+    {
+      listingId: L4_ID,
+      title: 'Visite virtuelle — Studio Saint-Pierre Bordeaux',
+      preview: 't4/principale',
+      rooms: [
+        ['11111111-0000-0000-0000-000000000040', 'Pièce de Vie', 'LIVING', 0, 25, 't4/principale', 'Pièce principale rénovée en 2023, coin nuit et coin salon, très lumineuse'],
+        ['11111111-0000-0000-0000-000000000041', 'Salle de Bain', 'BATHROOM', 1, 5, 't4/sdb', "Salle de bain moderne entièrement refaite, douche à l'italienne"],
+      ] as const,
+      hotspots: (r: string[]) => [
+        { roomId: r[0], type: 'INFO' as const, position: { lon: 0, lat: 5 }, title: 'Rénovation complète 2023', content: 'Studio refait à neuf : électricité, plomberie, sols et cuisine. Prêt à habiter.' },
+        { roomId: r[0], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Salle de bain →', content: 'Accéder à la salle de bain', linkedRoomId: r[1] },
+      ],
+    },
+    {
+      listingId: L5_ID,
+      title: 'Visite virtuelle — Maison de Maître Aix-en-Provence',
+      preview: 't5/salon',
+      rooms: [
+        ['11111111-0000-0000-0000-000000000050', "Hall d'Entrée", 'OTHER', 0, 20, 't5/entree', "Entrée de caractère, tomettes anciennes et escalier d'époque"],
+        ['11111111-0000-0000-0000-000000000051', 'Salon de Réception', 'LIVING', 1, 55, 't5/salon', "Vaste réception, belle hauteur sous plafond, cheminée en marbre d'origine"],
+        ['11111111-0000-0000-0000-000000000052', 'Cuisine', 'KITCHEN', 2, 25, 't5/cuisine', 'Cuisine familiale rénovée, ouverte sur le jardin'],
+        ['11111111-0000-0000-0000-000000000053', 'Chambre Principale', 'BEDROOM', 3, 30, 't5/chambre', 'Suite parentale à l\'étage, parquet ancien restauré'],
+        ['11111111-0000-0000-0000-000000000054', 'Jardin & Piscine', 'GARDEN', 4, 800, 't5/jardin', 'Jardin arboré clos avec piscine, au calme du quartier Mazargues'],
+      ] as const,
+      hotspots: (r: string[]) => [
+        { roomId: r[1], type: 'INFO' as const, position: { lon: 15, lat: 4 }, title: 'Cheminée 1910', content: "Cheminée en marbre d'origine conservée lors de la rénovation de 2018." },
+        { roomId: r[1], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Jardin & piscine →', content: 'Accéder au jardin', linkedRoomId: r[4] },
+        { roomId: r[4], type: 'PREMIUM' as const, position: { lon: -20, lat: 2 }, title: 'Jardin arboré 800 m²', content: 'Terrain clos et arboré avec piscine, sans vis-à-vis, exposition sud.' },
+        { roomId: r[0], type: 'VIEW' as const, position: { lon: 100, lat: -8 }, title: 'Salon de réception →', content: 'Accéder au salon', linkedRoomId: r[1] },
+      ],
+    },
+    {
+      listingId: L6_ID,
+      title: 'Visite virtuelle — Penthouse Baie des Anges Nice',
+      preview: 't6/terrasse',
+      rooms: [
+        ['11111111-0000-0000-0000-000000000060', 'Grand Séjour', 'LIVING', 0, 60, 't6/salon', 'Séjour contemporain, baies vitrées plein sud, accès terrasse'],
+        ['11111111-0000-0000-0000-000000000061', 'Cuisine Design', 'KITCHEN', 1, 22, 't6/cuisine', 'Cuisine équipée haut de gamme ouverte sur le séjour'],
+        ['11111111-0000-0000-0000-000000000062', 'Suite Parentale', 'BEDROOM', 2, 28, 't6/chambre', 'Suite avec dressing et salle de bain attenante, vue mer'],
+        ['11111111-0000-0000-0000-000000000063', 'Terrasse Vue Mer', 'TERRACE', 3, 70, 't6/terrasse', 'Terrasse panoramique face à la Baie des Anges, plein sud'],
+      ] as const,
+      hotspots: (r: string[]) => [
+        { roomId: r[3], type: 'VIEW' as const, position: { lon: 0, lat: 8 }, title: 'Vue Baie des Anges 180°', content: 'Panorama mer sur la Promenade des Anglais et la Baie des Anges, sans vis-à-vis.' },
+        { roomId: r[0], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Terrasse vue mer →', content: 'Accéder à la terrasse', linkedRoomId: r[3] },
+        { roomId: r[0], type: 'INFO' as const, position: { lon: 25, lat: 4 }, title: 'Penthouse dernier étage', content: 'Dernier étage, climatisation réversible, deux parkings et ascenseur.' },
+        { roomId: r[2], type: 'VIEW' as const, position: { lon: 118, lat: -14 }, title: 'Terrasse →', content: 'Accéder à la terrasse', linkedRoomId: r[3] },
+      ],
+    },
+  ];
+
+  for (const t of extraTours) {
+    const tour = await prisma.virtualTour.upsert({
+      where: { listingId: t.listingId },
+      update: {},
+      create: { listingId: t.listingId, title: t.title, type: 'PANORAMA', status: 'PUBLISHED', previewUrl: `${PANO}/${t.preview}.jpg`, roomCount: t.rooms.length },
+    });
+    const roomIds = t.rooms.map((r) => r[0] as string);
+    for (const [id, name, type, order, surface, slug, desc] of t.rooms) {
+      await prisma.room.upsert({
+        where: { id },
+        update: {},
+        create: {
+          id, tourId: tour.id, name, type: type as any, orderIndex: order,
+          surfaceM2: surface, panoramaUrl: `${PANO}/${slug}.jpg`, thumbnailUrl: `${PANO}/${slug}.jpg`, description: desc,
+        },
+      });
+    }
+    await prisma.hotspot.deleteMany({ where: { roomId: { in: roomIds } } });
+    await prisma.hotspot.createMany({ data: t.hotspots(roomIds) });
+  }
+
+  console.log('✅ Visites 360° L2/L4/L5/L6 (3 + 2 + 5 + 4 rooms)');
 
   // ── TOUR SESSION + AI MESSAGES ─────────────────────────────────────────────
 
@@ -438,6 +636,7 @@ async function main() {
       id: L7_ID, ownerId: agent1.id,
       city: 'Paris', district: '16e arrondissement', address: '15 Avenue du Président Wilson', country: 'FR',
       title: 'Penthouse Trocadéro · Vue Tour Eiffel 360°',
+      description: "Penthouse de prestige de 280 m² face à la Tour Eiffel, au cœur du 16e arrondissement. Livré en 2018, il offre une vue protégée par acte notarié sur le Trocadéro et la Seine, une terrasse panoramique de 80 m², cuisine Bulthaup, marbre de Carrare et domotique Crestron. Deux chambres, trois salles de bains, spa privatif, sécurité biométrique et gardiennage 24h/24. DPE B — l'excellence parisienne, visite virtuelle 360° guidée par IA disponible.",
       dpe: 'B', type: 'SALE', status: 'ACTIVE',
       price: 6200000, surfaceM2: 280, rooms: 6, bedrooms: 2, bathrooms: 3, floor: 8, totalFloors: 8,
       lat: 48.8602, lng: 2.2877, aiScore: 9.4, priceEstimate: 6450000, yearBuilt: 2018,
@@ -527,7 +726,7 @@ async function main() {
   console.log(`   Users    : ${usersCount} (admin · 2 agents · buyer · investor · promoter)`);
   console.log(`   Listings : ${listingsCount} (Paris · Lyon · Cannes · Bordeaux · Aix · Nice · Trocadéro)`);
   console.log('   Deals    : 3 PE (Bordeaux + Paris + Aix)');
-  console.log('   Tours    : 3 (dont ImmoVision360 R3F avec panoramas Supabase)');
+  console.log('   Tours    : 7 (L1·L2·L3·L4·L5·L6 PANORAMA + L7 ImmoVision360 R3F, panoramas Supabase)');
   console.log(`   Listing 360 ID : ${L7_ID}`);
   console.log('\n🔑 Credentials (tous) : <email> / Password123!');
 }
