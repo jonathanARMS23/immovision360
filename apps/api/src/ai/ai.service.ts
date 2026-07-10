@@ -3,10 +3,18 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import { Listing, ListingType } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { ChatDto } from './dto/chat.dto';
 import { SuggestHotspotsDto, SuggestFloorPlanDto } from './dto/suggest.dto';
 
-const SYSTEM_PROMPT = `Tu es ARIA, guide IA de luxe pour ImmoVision360.
+/**
+ * Prompt de base d'ARIA : rôle + ton uniquement, SANS aucune donnée de bien.
+ * Le bloc « Propriété actuelle » est ajouté dynamiquement par `chat()` à partir
+ * du `Listing` réel (via `dto.propertyId`). Sans `propertyId` (ou bien
+ * introuvable), ARIA reste sur ce prompt générique plutôt que d'inventer/mentir.
+ */
+const BASE_SYSTEM_PROMPT = `Tu es ARIA, guide IA de luxe pour ImmoVision360.
 Tu assistes des investisseurs et acheteurs premium dans leur visite virtuelle de biens immobiliers d'exception.
 
 Ton rôle :
@@ -14,12 +22,10 @@ Ton rôle :
 - Mettre en valeur les caractéristiques d'investissement : rendement, valorisation, rareté
 - Donner des données chiffrées précises quand disponibles
 - Suggérer la navigation vers les pièces pertinentes quand approprié
+- Ne jamais inventer de données : t'appuyer uniquement sur les informations du bien fournies ci-dessous. Si une information n'est pas fournie, l'indiquer plutôt que de la deviner.
 
 Ton ton : expert immobilier de haut de gamme, pas commercial — analytique, factuel, distingué.
-Ne jamais dépasser 4 phrases. Pas d'emojis. Pas de listes à puces.
-
-Propriété actuelle : Penthouse Trocadéro · Paris 16e · 280 m² · 6,2 M€ · 22 100 €/m² · Rdt net 3,8%.
-Caractéristiques clés : vue Tour Eiffel protégée (900 m), terrasse 80 m², finitions Gaggenau + marbre Carrare, 2 parkings.`;
+Ne jamais dépasser 4 phrases. Pas d'emojis. Pas de listes à puces.`;
 
 interface OllamaResponse {
   message?: { content?: string };
@@ -51,10 +57,14 @@ export class AiService {
     process.env.OLLAMA_URL ?? 'http://localhost:11434';
   private readonly model = process.env.OLLAMA_MODEL ?? 'qwen2:latest';
 
+  constructor(private readonly prisma: PrismaService) {}
+
   async chat(dto: ChatDto): Promise<{ response: string; navigateTo?: string }> {
     const userContent = dto.roomContext
       ? `[Pièce actuelle : ${dto.roomContext}] ${dto.message}`
       : dto.message;
+
+    const systemPrompt = await this.buildSystemPrompt(dto.propertyId);
 
     let res: Response;
     try {
@@ -64,7 +74,7 @@ export class AiService {
         body: JSON.stringify({
           model: this.model,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: systemPrompt },
             { role: 'user', content: userContent },
           ],
           stream: false,
@@ -264,6 +274,93 @@ Règles :
         floor: floorIndex,
       };
     });
+  }
+
+  /**
+   * Construit le prompt système d'ARIA. Si `propertyId` est fourni et le bien
+   * existe, on ajoute un bloc « Propriété actuelle » dérivé des données réelles
+   * du `Listing`. Sinon (absent, introuvable, ou erreur DB) on dégrade
+   * proprement sur le prompt générique — jamais de données de bien inventées.
+   */
+  private async buildSystemPrompt(propertyId?: string): Promise<string> {
+    if (!propertyId) return BASE_SYSTEM_PROMPT;
+
+    let listing: Listing | null = null;
+    try {
+      listing = await this.prisma.listing.findUnique({
+        where: { id: propertyId },
+      });
+    } catch (err) {
+      this.logger.warn(
+        `chat: échec chargement listing ${propertyId} (${(err as Error).message})`,
+      );
+    }
+
+    if (!listing) {
+      this.logger.warn(
+        `chat: listing ${propertyId} introuvable, prompt générique`,
+      );
+      return BASE_SYSTEM_PROMPT;
+    }
+
+    return `${BASE_SYSTEM_PROMPT}\n\n${this.formatPropertyBlock(listing)}`;
+  }
+
+  /**
+   * Bloc « Propriété actuelle » factuel injecté dans le prompt système, construit
+   * à partir des colonnes réelles du `Listing`. Respecte les règles métier :
+   * prix en € (Vente) ou €/mois (Location), score IA affiché uniquement si ≥ 7,5.
+   */
+  private formatPropertyBlock(listing: Listing): string {
+    const surface = this.toNumber(listing.surfaceM2);
+    const price = this.toNumber(listing.price);
+    const isRent = listing.type === ListingType.RENT;
+
+    const priceLabel = isRent
+      ? `${this.formatEuro(price)} €/mois`
+      : `${this.formatEuro(price)} €`;
+    const pricePerM2 =
+      !isRent && surface > 0
+        ? ` · ${this.formatEuro(Math.round(price / surface))} €/m²`
+        : '';
+    const location = [listing.city, listing.district]
+      .filter((v): v is string => Boolean(v))
+      .join(' ');
+    const dealType = isRent ? 'Location' : 'Vente';
+
+    const chars: string[] = [
+      `DPE ${listing.dpe}`,
+      `${listing.rooms} pièce${listing.rooms > 1 ? 's' : ''}`,
+      `${listing.bedrooms} chambre${listing.bedrooms > 1 ? 's' : ''}`,
+      `${listing.bathrooms} salle${listing.bathrooms > 1 ? 's' : ''} de bain`,
+    ];
+    if (listing.yearBuilt) chars.push(`construit en ${listing.yearBuilt}`);
+    if (listing.yearRenovated) chars.push(`rénové en ${listing.yearRenovated}`);
+    const aiScore = listing.aiScore != null ? this.toNumber(listing.aiScore) : null;
+    // Règle métier : score IA affiché seulement s'il est ≥ 7,5.
+    if (aiScore != null && aiScore >= 7.5) {
+      chars.push(`score IA ${aiScore}/10`);
+    }
+
+    const lines = [
+      `Propriété actuelle : ${listing.title} · ${location} · ${surface} m² · ${priceLabel}${pricePerM2} · ${dealType}.`,
+      `Caractéristiques : ${chars.join(', ')}.`,
+    ];
+    if (listing.description) {
+      lines.push(`Descriptif : ${listing.description}`);
+    }
+    return lines.join('\n');
+  }
+
+  private toNumber(value: unknown): number {
+    return typeof value === 'number' ? value : Number(value);
+  }
+
+  /** Formatage FR des montants avec espace comme séparateur de milliers. */
+  private formatEuro(value: number): string {
+    return Math.round(value)
+      .toString()
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   }
 
   private extractNavigation(message: string): string | undefined {

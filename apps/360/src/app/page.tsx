@@ -260,7 +260,11 @@ export default function VirtualTour() {
       const res = await fetch(ARIA_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, roomContext: curDesc }),
+        body: JSON.stringify({
+          message: text,
+          roomContext: curDesc,
+          propertyId: tourData?.listing.id ?? LISTING_360_ID,
+        }),
         signal: AbortSignal.timeout(125_000),
       });
       setTyping(false);

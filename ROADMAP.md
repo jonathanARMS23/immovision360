@@ -55,35 +55,37 @@ Le monorepo contient en réalité **3 apps**, pas 2 — `apps/360` (ImmoVision36
 
 ---
 
-### 7. NLPGuidePanel → bottom sheet sur mobile
-**Page :** `/virtual-tour/[id]`
-**Spec :** VT §6.2 — sur écran < 768px, le panel latéral (380px) devient un bottom sheet draggable (hauteur 40vh → 80vh). Swipe up pour agrandir, swipe down pour réduire.
-**Effort :** ~4h
-**Fichiers :** `components/virtual-tour/NLPGuidePanel.tsx`, `app/virtual-tour/[id]/page.tsx`
+> **⚠️ Items 7, 8, 9, 14 — cible d'origine supprimée.** Ces 4 items ciblaient le viewer `apps/web/app/virtual-tour/[id]/page.tsx` + `components/virtual-tour/*`, **supprimés le 2026-07-03** (viewer 360° dupliqué retiré de la marketplace). Le viewer public de référence est désormais `apps/360/src/app/tour/[listingId]/TourViewer.tsx` (lié depuis chaque annonce via `NEXT_PUBLIC_TOUR360_URL`). Ces items sont donc à lire comme portés sur `apps/360`.
+
+### 7. Panel ARIA → responsive mobile
+**Page (nouvelle cible) :** `apps/360` — `/tour/[listingId]` + `/mobile`
+**Spec :** VT §6.2 — sur petit écran, le panel latéral 380px doit laisser place à une vue mobile.
+**État :** partiellement couvert — `globals.css` masque `#ai-panel` (`--panel-w: 0`) sous 1024px, et `apps/360` fournit une vue dédiée `/mobile`. Le bottom sheet draggable spécifique n'est pas fait (reste à décider si nécessaire vu la route `/mobile`).
 
 ---
 
 ### 8. Skeletons généralisés
-**Pages :** PE dashboard, virtual tour (listing data), profil
+**Pages :** PE dashboard, profil — (le viewer tour a son propre loader `PanoCanvas` + `TourUnavailable`)
 **Spec :** DesignSpecs §2.8 — chaque zone async a son propre skeleton cohérent avec la mise en page finale (pas de spinner générique).
 **Effort :** ~2h
-**Fichiers :** `app/pe/page.tsx`, `app/virtual-tour/[id]/page.tsx`
+**Fichiers :** `app/pe/page.tsx` (partie virtual tour obsolète : viewer déplacé sur `apps/360`)
 
 ---
 
-### 9. GuidedTourProgress bar
-**Page :** `/virtual-tour/[id]`
-**Spec :** VT §5.1 — barre sticky en haut pendant le tour guidé : `Pièce X/N · [======   ] · [⏸ Pause] [⏭ Passer] [✕ Arrêter]`. Disparaît si `tourMode = false`.
-**Effort :** ~2h
-**Fichiers :** nouveau `components/virtual-tour/GuidedTourProgress.tsx`, `app/virtual-tour/[id]/page.tsx`
+### 9. GuidedTourProgress bar — ✅ Fait (2026-07-09)
+**Page (nouvelle cible) :** `apps/360` — `/tour/[listingId]`
+**Spec :** VT §5.1 — barre sticky en haut pendant le tour guidé : `Pièce X/N · [======   ] · [⏸ Pause] [⏭ Passer] [✕ Arrêter]`. Disparaît si le mode guidé est inactif.
+**Livré :** nouveau composant `apps/360/src/components/tour/GuidedTourProgress.tsx` (barre sticky centrée : compteur `Pièce X/N` + nom de pièce, barre de progression proportionnelle, boutons Pause/Reprendre · Passer · Arrêter). Piloté par un état `guided`/`paused` dans `TourViewer.tsx` : auto-avance toutes les 8 s, présentation de chaque pièce par un **vrai appel `POST /ai/chat`** (pas de script codé en dur, générique pour les 7 biens). Vérifié navigateur sur 3 biens (2 / 5 / 5 pièces). Voir `docs/features/tour-viewer-feature-parity.md`.
+**Fichiers :** `apps/360/src/components/tour/GuidedTourProgress.tsx` (nouveau), `apps/360/src/app/tour/[listingId]/TourViewer.tsx`
 
 ---
 
 ### 14. Adaptation profil dans le prompt NLP
-**Page :** `/virtual-tour/[id]`
+**Page (nouvelle cible) :** backend `apps/api/src/ai/ai.service.ts` (`SYSTEM_PROMPT`)
 **Spec :** VT §3.4 — le `systemPrompt` doit adapter le ton selon le rôle de l'utilisateur connecté : `INVESTOR` → focus rendement/IRR/fiscalité ; `BUYER` → focus confort/voisinage/écoles ; non connecté → généraliste.
-**Effort :** ~1h
-**Fichiers :** `lib/virtual-tour-data.ts` (`buildSystemPrompt`), `app/virtual-tour/[id]/page.tsx`
+**Grounding par bien — ✅ Fait (2026-07-09) :** le `SYSTEM_PROMPT` d'ARIA était codé en dur sur le Penthouse Trocadéro (ARIA répondait avec ses données même pour un autre bien). Corrigé : `chat()` construit désormais le bloc "Propriété actuelle" dynamiquement depuis le `Listing` chargé via `propertyId` (champ `ChatDto` désormais câblé par les deux viewers, `page.tsx` et `TourViewer.tsx`) ; dégrade vers un prompt générique sans donnée de bien si `propertyId` absent/introuvable. Vérifié sur 3 biens (Bordeaux, Cannes, Trocadéro), chacun répond avec ses propres chiffres.
+**Reste à faire :** l'adaptation du ton selon le rôle connecté (`INVESTOR`/`BUYER`/anonyme) décrite dans la spec n'est pas câblée — seul le grounding par bien est fait.
+**Fichiers :** `apps/api/src/ai/ai.service.ts`, `apps/api/src/ai/dto/chat.dto.ts`
 
 ---
 
