@@ -6,7 +6,7 @@ import type { HotspotDef } from "@/components/tour/PanoCanvas";
 import type { HotspotData, RoomData, TourData } from "@/types/tour";
 import { sanitizeAriaHtml } from "@/lib/sanitize";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_BASE = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 const LISTING_360_ID = "77777777-0000-0000-0000-000000000001";
 
 /* ─── HOTSPOT DETAIL TYPE ────────────────────────────── */

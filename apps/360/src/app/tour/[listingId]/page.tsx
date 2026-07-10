@@ -1,7 +1,7 @@
 import type { TourData } from "@/types/tour";
 import TourViewer from "./TourViewer";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_BASE = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 interface PageProps {
   params: Promise<{ listingId: string }>;

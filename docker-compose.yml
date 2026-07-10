@@ -63,6 +63,11 @@ services:
       - "3002:3002"
     environment:
       PORT: 3002
+      # URL serveur-only (jamais inlinée côté client) pour les fetch SSR
+      # exécutés DANS le conteneur tour360 : localhost:3001 n'y pointe sur rien,
+      # il faut viser le service Docker `api`. Distincte de NEXT_PUBLIC_API_URL
+      # (navigateur), qui reste http://localhost:3001.
+      INTERNAL_API_URL: http://api:3001
     depends_on:
       - api
     restart: unless-stopped

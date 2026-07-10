@@ -11,7 +11,7 @@ import AISuggestions from "./components/AISuggestions";
 import type { Suggestion } from "./components/AISuggestions";
 
 /* ─── CONSTANTS ─────────────────────────────────────────── */
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+const API_BASE = process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
 
 const HOTSPOT_TYPES = ["PREMIUM", "VIEW", "INFO", "DEFECT", "MEASURE", "FAVORITE"];
 
