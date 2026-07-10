@@ -7,8 +7,8 @@ import type { Listing } from '@/types';
 async function fetchFeaturedListings(): Promise<Listing[]> {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/listings?limit=6&sort=score`,
-      { next: { revalidate: 60 } }
+      `${process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/listings?limit=6&sort=score`,
+      { cache: 'no-store' }
     );
     if (!res.ok) throw new Error('fetch failed');
     const json = await res.json();

@@ -8,8 +8,8 @@ import type { Deal } from '@/types';
 async function fetchDeals(): Promise<Deal[]> {
   try {
     const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/deals`,
-      { next: { revalidate: 60 } }
+      `${process.env.INTERNAL_API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'}/deals`,
+      { cache: 'no-store' }
     );
     if (!res.ok) throw new Error('fetch failed');
     const raw = (await res.json()) as Record<string, unknown>[];
